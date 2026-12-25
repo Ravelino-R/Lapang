@@ -2,18 +2,7 @@
 // Setiap kali dijalankan memakai satu login anonim (batasnya 30 per jam per alamat IP).
 import { createClient } from '@supabase/supabase-js';
 import { hariIni, tambahHari } from '../src/lib/waktu.mjs';
-
-const url = process.env.PUBLIC_SUPABASE_URL?.trim();
-const kunci = process.env.PUBLIC_SUPABASE_KEY?.trim();
-
-function kunciRahasia(k) {
-  if (k.startsWith('sb_secret_')) return true;
-  try {
-    return JSON.parse(Buffer.from(k.split('.')[1], 'base64url')).role === 'service_role';
-  } catch {
-    return false;
-  }
-}
+import { kunci, url } from './kunci.mjs';
 
 const jeda = (ms) => new Promise((selesai) => setTimeout(selesai, ms));
 const klienBaru = () => createClient(url, kunci, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -115,24 +104,16 @@ async function uji(pemilik, tamu) {
   lapor(cocok && akhir.length > 0, `Bayar berebut dengan batal: ${akhir.join(', ')}`);
 }
 
-if (!url || !kunci) {
-  console.error('PUBLIC_SUPABASE_URL dan PUBLIC_SUPABASE_KEY belum diisi. Ikuti docs/siapkan-supabase.md, lalu jalankan lagi.');
-  process.exitCode = 1;
-} else if (kunciRahasia(kunci)) {
-  console.error('PUBLIC_SUPABASE_KEY berisi kunci rahasia. Ganti dengan Publishable key (sb_publishable_...), lihat docs/siapkan-supabase.md.');
-  process.exitCode = 1;
-} else {
-  setTimeout(() => {
-    console.error('GAGAL  Belum selesai setelah 30 detik.');
-    process.exit(1);
-  }, 30_000).unref();
-  let tamu;
-  try {
-    tamu = klienBaru();
-    await uji(klienBaru(), tamu);
-  } catch (galat) {
-    lapor(false, galat.message);
-  }
-  await tamu?.removeAllChannels();
-  if (gagal) process.exitCode = 1;
+setTimeout(() => {
+  console.error('GAGAL  Belum selesai setelah 30 detik.');
+  process.exit(1);
+}, 30_000).unref();
+let tamu;
+try {
+  tamu = klienBaru();
+  await uji(klienBaru(), tamu);
+} catch (galat) {
+  lapor(false, galat.message);
 }
+await tamu?.removeAllChannels();
+if (gagal) process.exitCode = 1;

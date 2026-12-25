@@ -1,0 +1,24 @@
+# Memanggil database sekali sehari, supaya proyek Supabase gratis tidak dijeda karena sepi.
+name: Jaga
+
+on:
+  schedule:
+    - cron: '37 19 * * *' # 02.37 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jaga:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node uji/jaga.mjs
+        env:
+          PUBLIC_SUPABASE_URL: ${{ vars.PUBLIC_SUPABASE_URL }}
+          PUBLIC_SUPABASE_KEY: ${{ vars.PUBLIC_SUPABASE_KEY }}
