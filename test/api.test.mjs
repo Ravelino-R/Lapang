@@ -133,3 +133,36 @@ test('janji yang ditolak supabase-js tetap menjadi GalatLapang', async (t) => {
     await assert.rejects(api[fungsi](), (g) => galat(api, String(asli.code))(g) && g.cause === asli, fungsi);
   }
 });
+
+test('sesiMasuk membedakan tanpa sesi, demo, dan email tanpa membuat sesi baru', async (t) => {
+  const { api, hitung } = await siapkan(t, { signup: [sesi(true)], 'grant_type=password': [sesi(false)] });
+  assert.equal(await api.sesiMasuk(), null);
+  assert.equal(hitung('signup'), 0);
+  await api.masukDemo();
+  assert.deepEqual(await api.sesiMasuk(), { anonim: true });
+  await api.masuk('a@contoh.test', 'x'); // mengganti sesi anonim
+  assert.deepEqual(await api.sesiMasuk(), { anonim: false });
+});
+
+test('hitungPesanan menghitung pesanan aktif di server mulai hari ini', async (t) => {
+  const { api } = await siapkan(t, {});
+  const alamat = [];
+  t.mock.method(globalThis, 'fetch', async (a) => {
+    alamat.push(new URL(String(a)).searchParams);
+    return new Response('[]', { status: 200, headers: { 'content-range': '0-0/7' } });
+  });
+  const isi = (n) => Object.fromEntries(alamat[n]);
+  assert.equal(await api.hitungPesanan({ buka: 9, tutup: 22 }), 7);
+  assert.equal(isi(0).status, 'eq.aktif');
+  assert.match(isi(0).tanggal, /^gte\.\d{4}-\d{2}-\d{2}$/);
+  assert.equal(isi(0).or, '(jam_mulai.lt.9,jam_selesai.gt.22)');
+  await api.hitungPesanan({ tanggal: '2026-12-26' });
+  assert.deepEqual(alamat[1].getAll('tanggal').includes('eq.2026-12-26'), true);
+  await api.hitungPesanan({ lapangan: 'x' });
+  assert.equal(isi(2).lapangan_id, 'eq.x');
+});
+
+test('hitungPesanan yang ditolak menjadi GalatLapang, bukan nol', async (t) => {
+  const { api } = await siapkan(t, { pesanan: [[401, { code: '42501', message: 'x' }]] });
+  await assert.rejects(api.hitungPesanan({ lapangan: 'x' }), galat(api, '42501'));
+});

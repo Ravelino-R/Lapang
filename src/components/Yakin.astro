@@ -1,0 +1,11 @@
+---
+interface Props { id: string; ya: string; tidak?: string }
+const { id, ya, tidak = 'Tidak jadi' } = Astro.props;
+---
+<div class="yakin" id={id} role="group" aria-labelledby={`${id}-teks`} hidden>
+  <p id={`${id}-teks`}></p>
+  <div class="aksi">
+    <button type="button" class="utama gelap" data-ya>{ya}</button>
+    <button type="button" class="kecil" data-tidak>{tidak}</button>
+  </div>
+</div>

@@ -20,7 +20,7 @@ const { judul, desk, rahasia = false, beranda = false } = Astro.props;
     {!beranda && (
       <header class="atas">
         <a href={url()}>Lapang</a>
-        <p>Demo. GOR contoh hanya 24 jam.</p>
+        <slot name="atas"><p>Demo. GOR contoh hanya 24 jam.</p></slot>
       </header>
     )}
     <main>

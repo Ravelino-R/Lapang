@@ -1,12 +1,13 @@
 import { GalatLapang, jadwal, lihatPesanan, pantau, pesan, type Jadwal } from '../lib/api';
 import { alasanLepas, bertumpuk, kunciPesanan, tandaPesanan, totalPilihan, type Kunci } from '../lib/jadwal.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
-import { jam, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
+import { jam, namaSah, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
 import { hariIni, labelTanggal, tambahHari } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali, pasangTombolDemo } from './demo';
 import { gambarJadwal, saatJadwalDiketuk } from './jadwal';
-import { buat, el, tampilkan, tampilkanMati } from './tampilan';
+import { buat, el, tampilkan, tampilkanMati, tandai, ukurPanel } from './tampilan';
+import { gambarDeret } from './tanggal';
 
 const kode = location.hash.slice(1);
 const form = el<HTMLFormElement>('form');
@@ -33,26 +34,8 @@ function sambungan(teks: string, bisaUlang = false) {
   el('ulang').hidden = !bisaUlang;
 }
 
-function gambarTanggal() {
-  const deret = el('tanggal');
-  if ((deret.firstElementChild as HTMLElement | null)?.dataset.tanggal !== pertama) {
-    const fokus = deret.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.tanggal;
-    deret.replaceChildren(
-      ...Array.from({ length: 14 }, (_, i) => {
-        const tanggal = tambahHari(pertama, i);
-        const [nama, angka] = labelTanggal(tanggal).split(' ');
-        const b = buat('button') as HTMLButtonElement;
-        b.type = 'button';
-        b.dataset.tanggal = tanggal;
-        b.setAttribute('aria-label', labelTanggal(tanggal));
-        b.append(buat('span', '', nama), buat('b', '', angka));
-        return b;
-      }),
-    );
-    if (fokus) (deret.querySelector<HTMLElement>(`[data-tanggal="${fokus}"]`) ?? deret.querySelector<HTMLElement>(`[data-tanggal="${hari}"]`))?.focus();
-  }
-  for (const b of deret.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tanggal === hari));
-}
+const gambarTanggal = () =>
+  gambarDeret(el('tanggal'), Array.from({ length: 14 }, (_, i) => tambahHari(pertama, i)), hari);
 
 function gambarRingkas() {
   const dipilih = data && pilihan;
@@ -209,14 +192,8 @@ function bukaForm() {
   nama.focus();
 }
 
-function tandai(isian: HTMLInputElement, galat: string) {
-  el(`${isian.id}-galat`).textContent = galat;
-  isian.setAttribute('aria-invalid', String(!!galat));
-}
-
 function isianSah() {
-  const panjang = nama.value.trim().replace(/\s+/g, ' ').length;
-  tandai(nama, panjang >= 2 && panjang <= 60 ? '' : pesanGalat('NAMA_TIDAK_SAH'));
+  tandai(nama, namaSah(nama.value) ? '' : pesanGalat('NAMA_TIDAK_SAH'));
   tandai(wa, rapikanWa(wa.value) ? '' : pesanGalat('WA_TIDAK_SAH'));
   const salah = [nama, wa].find((i) => i.getAttribute('aria-invalid') === 'true');
   salah?.focus();
@@ -315,11 +292,7 @@ el('mati-ulang').addEventListener('click', async () => {
   el('mati-ulang').textContent = 'Coba lagi';
 });
 
-// Panel yang menempel di bawah layar tidak boleh menutupi petak terakhir atau petak yang difokus.
-new ResizeObserver(([{ target }]) => {
-  document.documentElement.style.setProperty('--panel', `${(target as HTMLElement).offsetHeight}px`);
-}).observe(el('panel'));
-
+ukurPanel(el('panel'));
 addEventListener('hashchange', () => location.reload());
 muatUlangSaatKembali();
 pasangTombolDemo();

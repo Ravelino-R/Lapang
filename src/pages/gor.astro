@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import Habis from '../components/Habis.astro';
 import Istirahat from '../components/Istirahat.astro';
+import Kerangka from '../components/Kerangka.astro';
 import Kok from '../components/Kok.astro';
 ---
 <Layout judul="Jadwal lapangan" desk="Pilih jam kosong dan pesan lapangan badminton." rahasia>
@@ -42,12 +43,7 @@ import Kok from '../components/Kok.astro';
       </section>
     </div>
     <section class="jadwal" id="jadwal" aria-label="Jadwal lapangan" style="--n:3">
-      {Array.from({ length: 10 }, (_, i) => (
-        <div class:list={['baris', { pertama: !i }]} aria-hidden="true">
-          <div class="jam"></div>
-          {[0, 1, 2].map(() => <div class="petak"><span></span></div>)}
-        </div>
-      ))}
+      <Kerangka />
     </section>
   </div>
   <Habis />

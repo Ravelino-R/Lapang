@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rupiah, jam, rapikanWa, pesanGalat, ribu } from '../src/lib/teks.mjs';
+import { rupiah, jam, rapikanWa, pesanGalat, ribu, rapikanNama, namaSah } from '../src/lib/teks.mjs';
 
 test('nomor WhatsApp disimpan seragam', () => {
   for (const t of ['0812 3456 7890', '+62 812-3456-7890', '6281234567890']) assert.equal(rapikanWa(t), '6281234567890', t);
@@ -39,4 +39,10 @@ test('ribu menulis harga pendek untuk petak jadwal', () => {
   assert.equal(ribu(80000), '80rb');
   assert.equal(ribu(82500), '82,5rb');
   assert.equal(ribu(1250000), '1250rb');
+});
+
+test('nama dirapikan dan panjangnya dihitung seperti di database', () => {
+  assert.equal(rapikanNama('  Bu \u00a0 Tini '), 'Bu Tini');
+  for (const t of ['Al', 'x'.repeat(60), '😀'.repeat(31)]) assert.equal(namaSah(t), true, t);
+  for (const t of ['', ' a ', 'x'.repeat(61), '😀']) assert.equal(namaSah(t), false, t);
 });

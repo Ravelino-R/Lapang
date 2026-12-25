@@ -3,7 +3,7 @@ import { jam, pesanGalat, rupiah } from '../lib/teks.mjs';
 import { labelTanggal } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali } from './demo';
-import { el, tampilkan, tampilkanMati } from './tampilan';
+import { el, salin, tampilkan, tampilkanMati } from './tampilan';
 
 let token = '';
 let tampil = false; // pesanan untuk token ini sudah tampil
@@ -84,18 +84,7 @@ function buka() {
   muat();
 }
 
-el('salin').addEventListener('click', async () => {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    kabar('Tautan tersalin.');
-  } catch {
-    const tautan = el<HTMLInputElement>('tautan');
-    tautan.hidden = false;
-    tautan.value = location.href;
-    tautan.select();
-    kabar('Tautan belum tersalin. Salin sendiri dari kotak di bawah.');
-  }
-});
+el('salin').addEventListener('click', async () => kabar(await salin(location.href, el<HTMLInputElement>('tautan'))));
 
 el('batal').addEventListener('click', () => {
   const buka = el('yakin').hidden;

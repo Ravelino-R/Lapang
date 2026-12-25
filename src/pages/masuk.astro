@@ -1,0 +1,30 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Istirahat from '../components/Istirahat.astro';
+import '../styles/pemilik.css';
+---
+<Layout judul="Masuk" desk="Masuk untuk pemilik GOR." rahasia>
+  <section class="tutup masuk" id="utama" data-tampilan>
+    <h1 tabindex="-1">Masuk sebagai pemilik</h1>
+    <p id="demo-jalan" hidden>Demo Anda masih berjalan, dan tombol "Coba demo" membukanya lagi. Setelah masuk dengan email, demo itu tidak bisa dibuka lagi.</p>
+    <form id="form" class="terang" novalidate>
+      <label>Email
+        <input id="email" type="email" autocomplete="username" aria-describedby="email-galat" />
+      </label>
+      <p class="galat" id="email-galat"></p>
+      <label>Kata sandi
+        <input id="sandi" type="password" autocomplete="current-password" aria-describedby="sandi-galat" />
+      </label>
+      <p class="galat" id="sandi-galat"></p>
+      <p class="kabar" id="kabar" role="status"></p>
+      <button class="utama gelap" id="kirim">Masuk</button>
+    </form>
+    <div class="coba">
+      <p>Belum punya akun? Pendaftaran belum dibuka, tetapi demonya bisa dicoba tanpa akun.</p>
+      <button type="button" class="utama" data-demo="pemilik/"><span data-label>Coba demo</span></button>
+      <p class="kabar" data-kabar role="status"></p>
+    </div>
+  </section>
+  <Istirahat />
+</Layout>
+<script>import '../scripts/masuk';</script>

@@ -18,3 +18,16 @@ export function labelTanggal(tanggal) {
   const bagian = Object.fromEntries(pendek.formatToParts(siang(tanggal)).map((b) => [b.type, b.value]));
   return `${bagian.weekday} ${bagian.day} ${bagian.month}`;
 }
+
+/**
+ * Sisa waktu GOR contoh, '' bila sudah habis, atau null untuk GOR tetap.
+ * @param {string | null} kedaluwarsa
+ */
+export function sisaDemo(kedaluwarsa, sekarang = new Date()) {
+  if (!kedaluwarsa) return null;
+  const sisa = new Date(kedaluwarsa).getTime() - sekarang.getTime();
+  if (sisa <= 0) return '';
+  const menit = Math.floor(sisa / 6e4);
+  const bagian = [[Math.floor(menit / 60), 'jam'], [menit % 60, 'menit']].filter(([n]) => n);
+  return bagian.map((b) => b.join(' ')).join(' ') || 'kurang dari 1 menit';
+}

@@ -1,0 +1,136 @@
+/* Halaman pemilik dan masuk. Karpet, papan, dan tombolnya dari site.css. */
+.pemilik, .masuk { --salah: #a3270d; }
+h2 { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+
+/* Formulir di atas lantai terang */
+.terang input, .terang select { border-color: #6d857e; }
+.terang [aria-invalid=true] { border-color: var(--salah); }
+.terang .galat { color: var(--salah); }
+.terang .bantuan { margin: 0; color: var(--redup); }
+select { width: 100%; min-height: 3rem; padding: 0 .5rem; border: 2px solid; border-radius: 6px; background: #fff; color: inherit; font: inherit; font-weight: 500; }
+
+/* Keluar, di pita atas */
+.atas #sisa { flex: 1 1 6rem; text-align: right; line-height: 1.2; }
+.atas #keluar { margin-right: -.75rem; }
+.atas :focus-visible { outline-color: #fff; outline-offset: -3px; }
+.atas .yakin { flex-basis: 100%; margin: .25rem 0 1rem; }
+.atas .yakin p { color: #fff; max-width: 60ch; }
+.atas .yakin, .pilihan .yakin { border-color: var(--papan-pudar); }
+.atas .yakin .utama, .pilihan .yakin .utama { background: #fff; color: var(--tinta); }
+
+.judul { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; padding: 1.25rem 1rem .25rem; }
+.judul h1 { font-size: 1.75rem; }
+.bagikan { display: flex; flex-wrap: wrap; align-items: center; }
+.bagikan > :first-child, #habis-keluar { margin-left: -.75rem; }
+.bagikan input { flex-basis: 100%; margin: .25rem 0 .5rem; }
+.tab { display: flex; gap: .25rem; padding: 0 1rem; border-bottom: 3px solid var(--garis); }
+.tab button { min-height: 2.875rem; padding: 0 .875rem; border: 0; border-radius: 6px 6px 0 0; background: none; font-weight: 650; }
+.tab button:hover { background: var(--lantai-tua); }
+.tab button:focus-visible { outline-offset: -3px; }
+.tab button[aria-selected=true] { background: var(--garis); font-weight: 750; }
+.putus-atas { padding: 0 1rem; }
+.putus-atas .kabar:not(:empty) { padding-top: 1rem; }
+.putus-atas .kecil { margin-top: .5rem; }
+[data-tab=t-jadwal] .putus-atas { display: none; }
+
+/* Jadwal */
+.pemilik .isi { padding-top: 0; }
+.pemilik .tanggal { padding-bottom: .5rem; }
+.tanggal .kini { font-size: .8125rem; line-height: 1.27; font-weight: 700; color: inherit; }
+.loncat { display: flex; align-items: center; gap: .75rem; padding: 0 1rem .75rem; color: var(--redup); }
+.loncat input { width: auto; min-height: 2.75rem; border-color: transparent; background: var(--lantai-tua); }
+.pemilik .jadwal { --sempit: 5.75rem; --baris: 3.375rem; }
+.pemilik .petak > .sr { position: absolute; width: 1px; height: 1px; min-height: 0; }
+/* Pesanan memanjang dari jam pertamanya sampai selesai; warna di bawahnya tetap mengikuti jam biasa atau ramai. */
+.dipesan { background: linear-gradient(var(--isi) 0 0) content-box, var(--mat); }
+.dipesan.terpilih { --isi: #fff; }
+.menerus::after { content: ''; position: absolute; inset: auto 7px -2px; height: 2px; background: var(--isi); }
+.petak .isian, .petak button.isian[aria-pressed=true] { position: absolute; z-index: 1; inset: 0 7px auto; width: auto; min-height: 0; height: calc(var(--lama) * (var(--baris) + 2px) - 2px);
+  place-content: start; padding: .25rem .1875rem; line-height: 1.15; text-align: left; overflow: hidden; }
+.isian > * { min-width: 0; overflow: hidden; }
+.isian b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: calc(var(--lama) * 3 - 2); font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
+.isian small { font-size: .8125rem; font-weight: 500; white-space: nowrap; color: var(--pudar); }
+.belum small { color: #fff; font-weight: 750; text-decoration: underline; text-underline-offset: .15em; }
+.isian[aria-pressed=true] small { color: inherit; }
+.pemilik .ringkas { grid-template-columns: minmax(0, 1fr); }
+.pemilik .total { margin: 0; }
+.total:empty { display: none; }
+.pemilik .pilihan { max-height: 62svh; }
+.pilihan .atasan { display: flex; justify-content: space-between; align-items: start; gap: .5rem; margin-bottom: .375rem; }
+.atasan .kecil { flex: none; margin: -.5rem -.75rem 0 0; }
+.pilihan dl { margin-bottom: .75rem; }
+.pilihan dl div { padding: .1875rem 0; }
+.pilihan dl div:last-child { margin-top: .125rem; }
+.pilihan dt { color: var(--papan-pudar); }
+#d-wa { display: inline-block; margin-block: -.75rem; padding-block: .75rem; }
+
+/* Pengaturan */
+.atur { padding: .5rem 1rem 2rem; }
+.atur > form { max-width: 62rem; gap: 1rem; margin: 0; padding: 1.75rem 0; }
+.atur > form + form { border-top: 3px solid var(--garis); }
+.kolom, fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem 1rem; align-items: start; }
+.penuh { grid-column: 1 / -1; }
+fieldset { margin: 0; padding: 1.25rem 0; border: 0; min-width: 0; }
+fieldset + fieldset { border-top: 1px solid #b3c4be; }
+.centang { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; }
+.centang input { width: 1.375rem; min-height: 1.375rem; height: 1.375rem; margin: 0; }
+form .simpan .utama, .tambah .utama { flex: none; }
+.simpan { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.simpan .kabar { flex: 1 1 14rem; }
+.simpan .kabar:empty { display: none; }
+.simpan .yakin { flex-basis: 100%; margin: 0; }
+#daftar-libur { margin: 0; padding: 0; list-style: none; }
+#daftar-libur li { display: flex; align-items: center; justify-content: space-between; max-width: 22rem; font-weight: 650; }
+#daftar-libur .kecil { margin-right: -.75rem; }
+.tambah { display: flex; flex-wrap: wrap; align-items: start; gap: .75rem 1rem; margin: 1rem 0 .75rem; }
+.tambah > div { flex: 0 1 14rem; }
+.tambah .utama { min-height: 3rem; }
+@media (min-width: 480px) { .tambah .utama { margin-top: 1.6875rem; } }
+
+/* Ringkasan */
+.rekap { padding: 1.75rem 1rem 2rem; }
+.minggu { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 2rem; }
+.minggu .aksi { margin-left: -.75rem; gap: 0; }
+.rekap .kabar:not(:empty) { margin-top: 1rem; }
+.hasil dl { margin: 1rem 0 1.5rem; }
+.hasil dl div, .hasil dl div:last-child { grid-template-columns: 1fr auto; align-items: center; margin: 0; padding: .625rem 0; border-top: 1px solid #b3c4be; }
+.hasil dt { color: inherit; font-weight: 650; }
+.hasil small { display: block; color: var(--redup); font-size: .9375rem; font-weight: 450; }
+.hasil dd { font-size: 1.375rem; font-weight: 750; }
+.batang { width: 100%; border-collapse: collapse; }
+.batang caption { padding-bottom: .75rem; text-align: left; text-wrap: pretty; }
+.batang th { width: 3.5rem; padding: 0 .75rem 0 0; font-weight: 600; font-size: .9375rem; text-align: right; }
+.batang td { display: flex; align-items: center; gap: .5rem; height: 1.75rem; border-left: 1px solid #8aa39b; }
+.batang b { font-size: .9375rem; font-weight: 650; }
+.balok { height: 1.125rem; width: calc((100% - 2.5rem) * var(--persen) / 100); border-radius: 0 4px 4px 0; background: var(--hijau); }
+.batang tr:hover { background: var(--lantai-tua); }
+
+.masuk form { width: 100%; max-width: 24rem; margin: 0; }
+.masuk .kabar:not(:empty) { margin-top: 1rem; color: var(--salah); }
+.masuk form .utama { margin-top: 1.25rem; }
+.coba { display: grid; justify-items: start; gap: .75rem; max-width: 34rem; margin-top: 1rem; padding-top: 1.75rem; border-top: 3px solid var(--garis); }
+
+@media (min-width: 860px) {
+  .judul, .tab, .putus-atas, .atur, .rekap { width: min(100% - 4rem, 72rem); margin-inline: auto; padding-inline: 0; }
+  .judul { padding-top: 1.75rem; }
+  .judul h1 { font-size: 2.5rem; }
+  .bagikan > :first-child { margin-left: 0; }
+  .tab { margin-top: .75rem; }
+  .pemilik .isi { padding-top: 1.5rem; }
+  .pemilik .samping { top: .75rem; max-height: calc(100svh - 1.5rem); overflow-y: auto; margin: -.25rem; padding: .25rem; }
+  .loncat { padding: 0 0 1.25rem; }
+  .pemilik .pilihan { max-height: none; }
+  .pemilik .jadwal { max-width: none; }
+  .petak .isian, .petak button.isian[aria-pressed=true] { inset-inline: 10px; padding: .3125rem .5rem; }
+  .menerus::after { inset-inline: 10px; }
+  .isian b { font-size: 1.0625rem; }
+  .atur > form, .hasil { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1rem 3rem; align-items: start; }
+  fieldset { grid-template-columns: 1.4fr 1fr 1fr auto; }
+  fieldset .penuh { grid-column: auto; }
+  fieldset .centang { margin-top: 1.75rem; }
+  #atur-lapangan fieldset:first-child { padding-top: 1rem; }
+  .hasil { grid-template-columns: 18rem minmax(0, 1fr); }
+  .hasil dl { margin-top: 1.25rem; }
+  .hasil > div, .hasil > p { margin-top: 1.875rem; }
+  .bagikan input { flex: 0 1 20rem; margin: 0; }
+}

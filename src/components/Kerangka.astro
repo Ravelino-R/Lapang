@@ -1,0 +1,6 @@
+{Array.from({ length: 10 }, (_, i) => (
+  <div class:list={['baris', { pertama: !i }]} aria-hidden="true">
+    <div class="jam"></div>
+    {[0, 1, 2].map(() => <div class="petak"><span></span></div>)}
+  </div>
+))}

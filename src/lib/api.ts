@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { kodeGalat } from './galat.mjs';
+import { hariIni } from './waktu.mjs';
 
 // Tanggal selalu 'YYYY-MM-DD' menurut Jakarta, dan jam selesai tidak ikut dipakai.
 
@@ -168,6 +169,12 @@ async function sesiSekarang() {
   return data.session;
 }
 
+/** null bila belum masuk. */
+export async function sesiMasuk(): Promise<{ anonim: boolean } | null> {
+  const sesi = await sesiSekarang();
+  return sesi && { anonim: !!sesi.user.is_anonymous };
+}
+
 const masukAnonim = () => ambil<unknown>(klien().auth.signInAnonymously());
 
 export async function masuk(email: string, sandi: string): Promise<void> {
@@ -253,3 +260,13 @@ export const pesananHari = async (tanggal: string) =>
       .eq('tanggal', tanggal)
       .order('jam_mulai'),
   );
+
+/** Jumlah pesanan aktif mulai hari ini di satu tanggal, di satu lapangan, atau yang keluar dari jam buka. */
+export function hitungPesanan(di: { tanggal: string } | { lapangan: string } | { buka: number; tutup: number }): Promise<number> {
+  const semua = klien().from('pesanan').select('id', { count: 'exact' }).eq('status', 'aktif').gte('tanggal', hariIni());
+  const cocok =
+    'tanggal' in di ? semua.eq('tanggal', di.tanggal)
+    : 'lapangan' in di ? semua.eq('lapangan_id', di.lapangan)
+    : semua.or(`jam_mulai.lt.${di.buka},jam_selesai.gt.${di.tutup}`);
+  return ambil<number>(cocok.limit(1).then((b) => ({ ...b, data: b.count }))); // cukup jumlahnya, bukan barisnya
+}

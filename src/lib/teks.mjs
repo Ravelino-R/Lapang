@@ -13,6 +13,15 @@ export function rapikanWa(teks) {
   return /^628\d{7,11}$/.test(nomor) ? nomor : null;
 }
 
+/** Sama dengan rapikan() di database. @param {string} teks */
+export const rapikanNama = (teks) => teks.trim().replace(/\s+/g, ' ');
+
+/** Nama pemesan, 2 sampai 60 huruf. @param {string} teks */
+export function namaSah(teks) {
+  const panjang = [...rapikanNama(teks)].length;
+  return panjang >= 2 && panjang <= 60;
+}
+
 const GALAT = {
   GOR_TIDAK_ADA: 'GOR ini sudah tidak ada. GOR contoh dihapus setelah 24 jam, jadi buat yang baru lewat Coba demo.',
   JAM_TERISI: 'Jam itu baru saja diambil orang lain. Pilih jam lain.',
@@ -28,6 +37,7 @@ const GALAT = {
   PESANAN_TIDAK_ADA: 'Pesanan tidak ditemukan. Periksa lagi kode bookingnya.',
   TIDAK_BISA_BATAL: 'Pesanan yang sudah lunas atau sudah mulai tidak bisa dibatalkan. Hubungi pengelola GOR.',
   BUKAN_PEMILIK: 'Anda bukan pemilik GOR ini. Masuk dengan akun pemiliknya.',
+  23514: 'Isiannya tidak diterima. Periksa lagi, lalu simpan ulang.', // constraint di database
   LAYANAN_MATI: 'Demo sedang istirahat karena layanannya tidak menjawab. Periksa internet Anda atau buka lagi nanti.',
   MASUK_GAGAL: 'Email atau kata sandi salah. Periksa lagi keduanya.',
   TERLALU_SERING: 'Terlalu banyak percobaan dari jaringan ini. Coba lagi nanti.',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hariIni, tambahHari, senin, labelTanggal } from '../src/lib/waktu.mjs';
+import { hariIni, tambahHari, senin, labelTanggal, sisaDemo } from '../src/lib/waktu.mjs';
 
 test('hari ini mengikuti tanggal di Jakarta', () => {
   assert.equal(hariIni(new Date('2026-12-25T16:59:59Z')), '2026-12-25');
@@ -39,4 +39,15 @@ test('zona waktu browser tidak mengubah hasil', () => {
     if (asal === undefined) delete process.env.TZ;
     else process.env.TZ = asal;
   }
+});
+
+test('sisa waktu demo dalam jam dan menit', () => {
+  const sisa = (menit) => sisaDemo(new Date(menit * 6e4).toISOString(), new Date(0));
+  assert.equal(sisa(23 * 60 + 59.9), '23 jam 59 menit');
+  assert.equal(sisa(120), '2 jam');
+  assert.equal(sisa(12), '12 menit');
+  assert.equal(sisa(0.5), 'kurang dari 1 menit');
+  assert.equal(sisa(0), '');
+  assert.equal(sisa(-5), '');
+  assert.equal(sisaDemo(null), null); // GOR tetap
 });

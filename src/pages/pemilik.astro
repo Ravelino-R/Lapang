@@ -1,0 +1,191 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Habis from '../components/Habis.astro';
+import Istirahat from '../components/Istirahat.astro';
+import Kerangka from '../components/Kerangka.astro';
+import Putus from '../components/Putus.astro';
+import Yakin from '../components/Yakin.astro';
+import { jam } from '../lib/teks.mjs';
+import '../styles/pemilik.css';
+
+const pilihanJam = (dari: number, sampai: number) => Array.from({ length: sampai - dari + 1 }, (_, i) => dari + i);
+---
+<Layout judul="Halaman pemilik" desk="Jadwal, pengaturan, dan ringkasan GOR." rahasia>
+  <Fragment slot="atas">
+    <p id="sisa"></p>
+    <button type="button" class="kecil" id="keluar" hidden>Keluar</button>
+    <Yakin id="keluar-yakin" ya="Ya, keluar" />
+  </Fragment>
+
+  <div class="pemilik" id="utama" data-tampilan>
+    <div class="judul">
+      <h1 id="nama-gor" tabindex="-1">Memuat GOR…</h1>
+      <div class="bagikan">
+        <button type="button" class="kecil" id="salin">Salin tautan pemesan</button>
+        <a class="kecil" id="buka-gor" target="_blank" rel="noopener">Buka<span class="sr"> halaman pemesan di tab baru</span></a>
+        <p class="kabar" id="salin-kabar" role="status"></p>
+        <input id="tautan" readonly aria-label="Tautan pemesan" hidden />
+      </div>
+    </div>
+
+    <div class="tab" id="tab" role="tablist" aria-label="Bagian halaman pemilik">
+      <button type="button" role="tab" id="t-jadwal" aria-controls="p-jadwal" aria-selected="true">Jadwal</button>
+      <button type="button" role="tab" id="t-atur" aria-controls="p-atur" aria-selected="false" tabindex="-1">Pengaturan</button>
+      <button type="button" role="tab" id="t-ringkasan" aria-controls="p-ringkasan" aria-selected="false" tabindex="-1">Ringkasan</button>
+    </div>
+    <div class="putus-atas"><Putus /></div>
+
+    <div class="isi" id="p-jadwal" role="tabpanel" aria-labelledby="t-jadwal">
+      <div class="samping">
+        <div class="tanggal" id="tanggal" role="group" aria-label="Pilih tanggal"></div>
+        <label class="loncat">Tanggal lain <input type="date" id="loncat" min="2026-01-01" /></label>
+        <section class="pilihan" id="panel" aria-label="Pesanan">
+          <Putus />
+          <p class="kabar" id="kabar" role="status" tabindex="-1"></p>
+          <div class="ringkas" id="ringkas">
+            <strong id="r-jam">Memuat jadwal…</strong>
+            <p><span id="r-rinci"></span> <span class="total" id="r-total"></span></p>
+          </div>
+          <div id="rincian" hidden>
+            <div class="atasan">
+              <h2 id="d-nama" tabindex="-1"></h2>
+              <button type="button" class="kecil" id="d-tutup">Tutup</button>
+            </div>
+            <dl>
+              <div><dt>Waktu</dt><dd id="d-jam"></dd></div>
+              <div><dt>Lapangan</dt><dd id="d-lapangan"></dd></div>
+              <div><dt>WhatsApp</dt><dd><a id="d-wa" target="_blank" rel="noopener"></a><span id="d-tanpa-wa"></span></dd></div>
+              <div><dt>Dipesan</dt><dd id="d-asal"></dd></div>
+              <div><dt>Status</dt><dd id="d-status"></dd></div>
+              <div><dt>Total</dt><dd><b id="d-total"></b></dd></div>
+            </dl>
+            <div class="aksi">
+              <button type="button" class="utama" id="d-lunas">Tandai lunas</button>
+              <button type="button" class="kecil" id="d-batal">Batalkan</button>
+            </div>
+            <Yakin id="d-yakin" ya="Ya, batalkan" />
+          </div>
+          <form id="form" novalidate hidden>
+            <label>Nama
+              <input id="nama" autocomplete="off" maxlength="60" aria-describedby="nama-galat" />
+            </label>
+            <p class="galat" id="nama-galat"></p>
+            <label>Nomor WhatsApp (boleh kosong)
+              <input id="wa" type="tel" autocomplete="off" placeholder="0812 3456 7890" aria-describedby="wa-galat" />
+            </label>
+            <p class="galat" id="wa-galat"></p>
+            <div class="aksi">
+              <button class="utama" id="kirim">Catat pesanan</button>
+              <button type="button" class="kecil" id="f-tutup">Tutup</button>
+            </div>
+          </form>
+        </section>
+      </div>
+      <section class="jadwal" id="jadwal" aria-label="Jadwal lapangan" style="--n:3">
+        <Kerangka />
+      </section>
+    </div>
+
+    <div class="atur" id="p-atur" role="tabpanel" aria-labelledby="t-atur" hidden>
+      <form id="atur-gor" class="terang" novalidate>
+        <h2>GOR dan jam buka</h2>
+        <div class="kolom">
+          <div class="penuh">
+            <label>Nama GOR <input id="g-nama" autocomplete="off" maxlength="60" aria-describedby="g-nama-galat" /></label>
+            <p class="galat" id="g-nama-galat"></p>
+          </div>
+          <div><label>Buka <select id="g-jam_buka">{pilihanJam(0, 23).map((j) => <option value={j}>{jam(j)}</option>)}</select></label></div>
+          <div>
+            <label>Tutup <select id="g-jam_tutup" aria-describedby="g-jam_tutup-galat">{pilihanJam(1, 24).map((j) => <option value={j}>{jam(j)}</option>)}</select></label>
+            <p class="galat" id="g-jam_tutup-galat"></p>
+          </div>
+          <div><label>Jam ramai mulai <select id="g-ramai_mulai">{pilihanJam(0, 24).map((j) => <option value={j}>{jam(j)}</option>)}</select></label></div>
+          <div>
+            <label>Jam ramai selesai <select id="g-ramai_selesai" aria-describedby="g-ramai_selesai-galat">{pilihanJam(0, 24).map((j) => <option value={j}>{jam(j)}</option>)}</select></label>
+            <p class="galat" id="g-ramai_selesai-galat"></p>
+          </div>
+          <p class="bantuan penuh">Samakan mulai dan selesai bila tidak ada jam ramai.</p>
+          <div class="simpan penuh">
+            <button class="utama gelap">Simpan GOR dan jam</button>
+            <p class="kabar" id="atur-gor-kabar" role="status"></p>
+            <Yakin id="atur-gor-yakin" ya="Tetap simpan" tidak="Kembali" />
+          </div>
+        </div>
+      </form>
+
+      <form id="atur-lapangan" class="terang" novalidate>
+        <h2>Lapangan dan harga</h2>
+        <div>
+          <p class="bantuan">Harga per jam dalam rupiah. Harga baru hanya untuk pesanan berikutnya; total pesanan yang sudah ada tidak berubah.</p>
+          <div id="daftar-lapangan"></div>
+          <div class="simpan">
+            <button class="utama gelap">Simpan lapangan</button>
+            <p class="kabar" id="atur-lapangan-kabar" role="status"></p>
+            <Yakin id="atur-lapangan-yakin" ya="Tetap simpan" tidak="Kembali" />
+          </div>
+        </div>
+      </form>
+
+      <form id="atur-libur" class="terang" novalidate>
+        <h2>Hari libur</h2>
+        <div>
+          <p class="bantuan" id="tanpa-libur">Belum ada hari libur.</p>
+          <ul id="daftar-libur"></ul>
+          <div class="tambah">
+            <div>
+              <label>Tanggal libur <input type="date" id="libur-tanggal" aria-describedby="libur-tanggal-galat" /></label>
+              <p class="galat" id="libur-tanggal-galat"></p>
+            </div>
+            <button class="utama gelap">Tambah libur</button>
+          </div>
+          <div class="simpan">
+            <p class="kabar" id="atur-libur-kabar" role="status"></p>
+            <Yakin id="atur-libur-yakin" ya="Tetap liburkan" tidak="Kembali" />
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <div class="rekap" id="p-ringkasan" role="tabpanel" aria-labelledby="t-ringkasan" hidden>
+      <div class="minggu">
+        <div>
+          <h2 id="m-judul">Minggu ini</h2>
+          <p id="m-label" aria-live="polite"></p>
+        </div>
+        <div class="aksi">
+          <button type="button" class="kecil" id="m-lalu">Minggu sebelumnya</button>
+          <button type="button" class="kecil" id="m-depan">Minggu berikutnya</button>
+        </div>
+      </div>
+      <p class="kabar" id="m-kabar" role="status"></p>
+      <div id="m-isi" class="hasil" hidden>
+        <dl>
+          <div><dt>Pendapatan<small>Hanya pesanan yang sudah lunas</small></dt><dd id="m-pendapatan"></dd></div>
+          <div><dt>Pesanan<small>Tidak termasuk yang batal</small></dt><dd id="m-jumlah"></dd></div>
+        </dl>
+        <p id="m-kosong" hidden>Belum ada pesanan di minggu ini.</p>
+        <div id="m-batang">
+          <table class="batang">
+            <caption>Lapangan terpesan tiap jam, dijumlahkan Senin sampai Minggu. <span id="m-tersibuk"></span></caption>
+            <thead class="sr"><tr><th scope="col">Jam</th><th scope="col">Jumlah terpesan</th></tr></thead>
+            <tbody id="m-baris"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <Habis tujuan="pemilik/">
+    <button type="button" class="kecil" id="habis-keluar">Keluar</button>
+  </Habis>
+  <Istirahat />
+  <template id="contoh-lapangan">
+    <fieldset>
+      <div class="penuh"><label>Nama lapangan <input name="nama" autocomplete="off" maxlength="60" /></label><p class="galat"></p></div>
+      <div><label>Harga biasa <input name="harga_biasa" inputmode="numeric" autocomplete="off" maxlength="16" /></label><p class="galat"></p></div>
+      <div><label>Harga jam ramai <input name="harga_ramai" inputmode="numeric" autocomplete="off" maxlength="16" /></label><p class="galat"></p></div>
+      <div class="penuh"><label class="centang"><input type="checkbox" name="aktif" /> Bisa dipesan</label></div>
+    </fieldset>
+  </template>
+</Layout>
+<script>import '../scripts/pemilik';</script>
