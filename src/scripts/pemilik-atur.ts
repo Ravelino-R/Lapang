@@ -1,5 +1,5 @@
 import { aturLibur, hitungPesanan, simpanGor, simpanLapangan, type Gor, type IsiGor, type IsiLapangan, type Lapangan } from '../lib/api';
-import { bacaHarga, periksaGor, periksaLapangan, tulisHarga } from '../lib/pengaturan.mjs';
+import { bacaHarga, liburTerakhir, periksaGor, periksaLapangan, periksaLibur, tulisHarga } from '../lib/pengaturan.mjs';
 import { pesanGalat, rapikanNama } from '../lib/teks.mjs';
 import { hariIni, labelTanggal } from '../lib/waktu.mjs';
 import type { Induk } from './pemilik';
@@ -202,6 +202,7 @@ export function pasangAtur(induk: Induk) {
 
   function gambarLibur() {
     tanggal.min = hariIni();
+    tanggal.max = liburTerakhir(hariIni());
     const tampil = daftar.filter((t) => t >= hariIni());
     const ul = el('daftar-libur');
     el('tanpa-libur').hidden = tampil.length > 0;
@@ -234,7 +235,7 @@ export function pasangAtur(induk: Induk) {
 
   const libur = bagian('atur-libur', async () => {
     const t = tanggal.value;
-    const galat = !t || t < hariIni() ? 'Pilih tanggal mulai hari ini.' : daftar.includes(t) ? 'Tanggal itu sudah libur.' : '';
+    const galat = periksaLibur(t, daftar, hariIni());
     tandai(tanggal, galat);
     if (galat) return tanggal.focus();
     await libur.simpanBila(await hitungPesanan({ tanggal: t }), `Pesanan di ${labelTanggal(t)} tidak dibatalkan. Hubungi pemesannya bila perlu.`, ubahLibur(t, true));

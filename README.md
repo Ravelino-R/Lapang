@@ -18,7 +18,7 @@ Pemilik melihat pesanan per hari, mencatat pesanan lewat telepon, membatalkan, d
 
 Tabel `pesanan` punya exclusion constraint `tidak_dobel` di Postgres: dua pesanan aktif tidak bisa memakai jam yang bertumpuk di lapangan dan tanggal yang sama. Kalau dua orang mengirim bersamaan, database menerima satu dan menolak yang lain dengan `JAM_TERISI`, apa pun yang tampil di layar mereka.
 
-Setiap pesanan juga membawa token acak. Kalau internet putus setelah tombol ditekan, pengiriman ulang memakai token yang sama, jadi pesanannya tetap satu.
+Setiap pesanan online juga membawa token acak. Kalau internet putus setelah tombol ditekan, pengiriman ulang memakai token yang sama, jadi pesanannya tetap satu.
 
 Pemesan tidak punya izin membaca tabel. Jadwal umum hanya memuat jam, harga, dan terisi atau tidak.
 
@@ -60,6 +60,7 @@ Kalau tes gagal, variabelnya kosong, atau kuncinya ternyata kunci rahasia, pener
 ## Batasan demo
 
 - GOR contoh berlaku 24 jam, lalu dihapus bersama pesanannya. Isinya paling banyak 200 pesanan.
+- Pembuat GOR contoh bisa melihat nama dan nomor yang diisi pemesan di GOR itu, jadi pakai data rekaan.
 - Supabase membatasi login anonim 30 kali per jam per alamat IP. Pengunjung baru di jaringan yang ramai bisa diminta mencoba lagi nanti.
 - Booking per jam penuh, 1 sampai 4 jam, untuk hari ini sampai 13 hari ke depan, menurut waktu Jakarta. Jam buka tidak melewati tengah malam.
 - Tidak ada WhatsApp otomatis, pengembalian dana, atau pendaftaran pemilik baru. Pengunjung menjadi pemilik GOR contohnya lewat login anonim.

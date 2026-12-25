@@ -27,6 +27,11 @@ test('login salah dan terlalu sering punya kode sendiri', () => {
   assert.equal(kodeGalat(new AuthApiError('Request rate limit reached', 429, 'over_request_rate_limit')), 'TERLALU_SERING');
 });
 
+test('tanggal libur yang ditolak database tidak dianggap kehilangan izin', () => {
+  const galat = { code: '42501', message: 'new row violates row-level security policy "batas_tanggal" for table "libur"' };
+  assert.equal(kodeGalat(galat, 403), 'LIBUR_TIDAK_SAH');
+});
+
 test('galat lain tetap punya kode dan memakai pesan umum', () => {
   for (const [galat, status] of [
     [{ code: '42501', message: 'permission denied' }, 401],

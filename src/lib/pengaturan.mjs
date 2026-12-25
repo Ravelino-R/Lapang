@@ -1,4 +1,5 @@
 import { rapikanNama } from './teks.mjs';
+import { labelTanggal, tambahHari } from './waktu.mjs';
 
 // Batasnya sama dengan constraint di supabase/migrations/0001_tabel.sql.
 const HARGA_TERTINGGI = 2 ** 31 - 1;
@@ -30,6 +31,16 @@ export const periksaGor = (g) =>
     jam_tutup: g.jam_buka < g.jam_tutup && g.jam_tutup <= 24 ? '' : 'Jam tutup harus sesudah jam buka.',
     ramai_selesai: g.ramai_mulai <= g.ramai_selesai && g.ramai_selesai <= 24 ? '' : 'Jam ramai selesai tidak boleh sebelum mulainya.',
   });
+
+/** Hari libur terakhir yang bisa ditambah; sama dengan batas di 0005_batas_demo.sql. @param {string} hariIni */
+export const liburTerakhir = (hariIni) => tambahHari(hariIni, 366);
+
+/** Pesan galat, atau '' bila sah. @param {string} tanggal '' bila belum diisi @param {string[]} daftar yang sudah libur @param {string} hariIni */
+export function periksaLibur(tanggal, daftar, hariIni) {
+  const akhir = liburTerakhir(hariIni);
+  if (!tanggal || tanggal < hariIni || tanggal > akhir) return `Pilih tanggal dari hari ini sampai ${labelTanggal(akhir)} ${akhir.slice(0, 4)}.`;
+  return daftar.includes(tanggal) ? 'Tanggal itu sudah libur.' : '';
+}
 
 /** @param {{ nama: string, harga_biasa: number | null, harga_ramai: number | null }} l harga dari bacaHarga() */
 export const periksaLapangan = (l) => {

@@ -444,6 +444,54 @@ test('hapus_demo membuang pengguna anonim yang sudah lewat sehari', async () => 
   assert.equal(await db.rpc('hapus_demo'), 0);
 });
 
+test('hapus_demo membuang GOR contoh milik akun email, tanpa akunnya dan tanpa GOR tetap', async () => {
+  const habis = await buatGor({ kedaluwarsa: new Date(Date.now() - 1000) });
+  const [berlaku, tetap] = [await buatGor(), await buatGor({ kedaluwarsa: null })];
+  const uid = [habis, berlaku, tetap].map((g) => g.uid);
+  await db.sql('update auth.users set is_anonymous = false where id = any ($1)', [uid]);
+  await sisipkan(habis);
+  await db.sql('insert into public.libur values ($1, $2)', [habis.id, hari(1)]);
+
+  assert.equal(await db.rpc('hapus_demo'), 0);
+  assert.deepEqual((await db.sql('select id from public.gor where pemilik = any ($1)', [uid])).map((g) => g.id).sort(), [berlaku.id, tetap.id].sort());
+  assert.equal((await db.sql('select from auth.users where id = any ($1)', [uid])).length, 3);
+  for (const tabel of ['lapangan', 'libur', 'pesanan'])
+    assert.deepEqual(await db.sql(`select * from public.${tabel} where gor_id = $1`, [habis.id]), [], tabel);
+});
+
+test('hari libur hanya bisa ditambah dari hari ini sampai 366 hari ke depan', async () => {
+  const gor = await buatGor();
+  const tambah = (tanggal) => gor.pemilik.sql('insert into public.libur values ($1, $2) on conflict do nothing', [gor.id, tanggal]);
+  const isi = async () => (await db.sql('select tanggal::text from public.libur where gor_id = $1 order by 1', [gor.id])).map((l) => l.tanggal);
+  for (const t of [hari(-1), hari(367), '-infinity', 'infinity']) await assert.rejects(tambah(t), /row-level security/, t);
+  await tambah(hari(0));
+  await tambah(hari(366));
+  await tambah(hari(366)); // diulang seperti dari situs
+  assert.deepEqual(await isi(), [hari(0), hari(366)]);
+
+  await db.sql('delete from realtime.terkirim');
+  const banyak = (sampai) => gor.pemilik.sql(
+    `insert into public.libur select $1, $2::date + n from generate_series(0, $3::int) n on conflict do nothing`, [gor.id, hari(0), sampai]);
+  await assert.rejects(banyak(50_000), /row-level security/);
+  assert.deepEqual(await isi(), [hari(0), hari(366)]);
+  assert.deepEqual(await db.sql('select * from realtime.terkirim'), []);
+  await banyak(366);
+  assert.equal((await isi()).length, 367);
+
+  await db.sql('insert into public.libur values ($1, $2)', [gor.id, hari(-30)]); // tersisa dari bulan lalu
+  assert.equal((await gor.pemilik.sql('delete from public.libur where tanggal = $1 returning tanggal', [hari(-30)])).length, 1);
+});
+
+test('0005 bisa dijalankan ulang tanpa mengubah izin', async () => {
+  const izin = () => db.sql(`select proacl::text, proconfig, prosecdef from pg_proc where oid = 'public.hapus_demo()'::regprocedure`);
+  const lama = await buatDb(['0001_tabel.sql', '0002_fungsi.sql', '0004_bayar.sql']);
+  const [sebelum] = await lama.sql(`select proacl::text, proconfig, prosecdef from pg_proc where oid = 'public.hapus_demo()'::regprocedure`);
+  await lama.tutup();
+  await db.pasang('0005_batas_demo.sql');
+  assert.deepEqual(await izin(), [sebelum]);
+  assert.equal((await db.sql(`select from pg_policies where tablename = 'libur'`)).length, 2);
+});
+
 test('argumen kosong memberi kode galat', async () => {
   const gor = await buatGor();
   const kode = {

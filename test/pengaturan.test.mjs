@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bacaHarga, tulisHarga, periksaGor, periksaLapangan } from '../src/lib/pengaturan.mjs';
+import { bacaHarga, tulisHarga, periksaGor, periksaLapangan, periksaLibur } from '../src/lib/pengaturan.mjs';
 
 test('harga dibaca dengan atau tanpa titik ribuan', () => {
   for (const [teks, n] of [['80000', 80000], ['80.000', 80000], [' Rp 1.250.000 ', 1250000], ['0', 0]]) assert.equal(bacaHarga(teks), n, teks);
@@ -26,4 +26,11 @@ test('pengaturan lapangan mengikuti batas database', () => {
   const l = { nama: 'Lap 1', harga_biasa: 0, harga_ramai: 10 };
   assert.deepEqual(periksaLapangan(l), {});
   assert.deepEqual(Object.keys(periksaLapangan({ nama: '', harga_biasa: null, harga_ramai: null })), ['nama', 'harga_biasa', 'harga_ramai']);
+});
+
+test('hari libur dari hari ini sampai 366 hari ke depan, dan belum libur', () => {
+  const galat = (tanggal, daftar = []) => periksaLibur(tanggal, daftar, '2026-12-25');
+  assert.deepEqual([galat('2026-12-25'), galat('2027-12-26')], ['', '']);
+  for (const t of ['', '2026-12-24', '2027-12-27', '12027-01-01']) assert.equal(galat(t), 'Pilih tanggal dari hari ini sampai Min 26 Des 2027.', t);
+  assert.equal(galat('2026-12-31', ['2026-12-31']), 'Tanggal itu sudah libur.');
 });

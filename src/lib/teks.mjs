@@ -31,6 +31,7 @@ const GALAT = {
   JAM_HILANG: 'Jam itu sudah tidak dibuka di GOR ini. Pilih jam lain.',
   JAM_TIDAK_SAH: 'Pilih 1 sampai 4 jam berurutan di dalam jam buka.',
   TANGGAL_TIDAK_SAH: 'Pilih tanggal dari hari ini sampai 13 hari ke depan.',
+  LIBUR_TIDAK_SAH: 'Tanggal libur harus dari hari ini sampai 366 hari ke depan. Pilih tanggal lain.',
   LIBUR: 'GOR libur di tanggal itu. Pilih tanggal lain.',
   NAMA_TIDAK_SAH: 'Nama berisi 2 sampai 60 huruf. Perbaiki namanya.',
   WA_TIDAK_SAH: 'Tulis nomor WhatsApp yang aktif, misalnya 0812 3456 7890.',

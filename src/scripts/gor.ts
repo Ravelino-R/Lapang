@@ -70,6 +70,9 @@ function gambar() {
   el('nama-gor').textContent = data.nama;
   el('info-gor').textContent = `Badminton, buka ${jam(data.jam_buka)} sampai ${jam(data.jam_tutup)}. Bayar ${data.bayar_online ? 'sekarang (simulasi) atau ' : ''}di tempat.`;
   document.title = `${data.nama} | Lapang`;
+  el('wa-bantuan').textContent = data.bayar_online // hanya ada di GOR contoh
+    ? 'Ini demo. Pembuat GOR contoh ini bisa melihat nama dan nomor Anda, jadi pakai nomor rekaan.'
+    : 'Pengelola GOR memakai nomor ini bila perlu menghubungi Anda.';
   gambarJadwal(data, pilihan);
   const basi = data.tanggal !== hari;
   el('jadwal').classList.toggle('basi', basi);

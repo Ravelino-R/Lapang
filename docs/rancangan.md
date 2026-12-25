@@ -42,7 +42,7 @@ Bayar di tempat. Jam yang baru diambil orang lain berubah menjadi "terisi" tanpa
 
 ## Demo
 
-- Setiap pengunjung mendapat GOR contoh sendiri, dihapus setelah 24 jam. Tidak ada pengunjung yang bisa melihat nomor telepon pengunjung lain.
+- Setiap pengunjung mendapat GOR contoh sendiri, dihapus setelah 24 jam. Pembuat GOR contoh melihat nama dan nomor siapa pun yang memesan lewat tautannya, jadi formulirnya meminta nomor rekaan. Orang lain tidak bisa melihatnya.
 - **(usulan)** Tombol "Coba demo" memakai login anonim Supabase, jadi pengunjung langsung menjadi pemilik GOR contohnya. Tautan pemesan bisa dibuka di HP lain untuk melihat pembaruan langsung.
 - **(usulan)** Halaman masuk dengan email dan kata sandi tetap ada, untuk satu GOR tetap milik Ravelino. Tidak ada pendaftaran umum.
 
