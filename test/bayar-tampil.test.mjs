@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keadaanPesanan, sisaKini, statusBayar, tulisSisa } from '../src/lib/bayar.mjs';
+import { keadaanPesanan, kirimSelamaTetap, sisaKini, statusBayar, tulisSisa } from '../src/lib/bayar.mjs';
 
 const pesanan = (isi) => ({ status: 'aktif', lunas: false, metode: 'online', sisa_detik: 900, ...isi });
 
@@ -36,4 +36,18 @@ test('status bayar untuk pemilik', () => {
   assert.equal(s({ status: 'batal' }), 'Dibatalkan');
   assert.equal(s({ status: 'batal', lunas: true }), 'Dibatalkan');
   assert.equal(s({ status: 'batal', batas_bayar: '2026-12-26T01:00:00Z' }), 'Batal, waktu bayar habis');
+});
+
+test('balasan bayar untuk kode lama dibuang bila alamatnya sudah berganti, berhasil maupun gagal', async () => {
+  let alamat = 'A';
+  const kirim = (hasil, pindah) => kirimSelamaTetap('A', () => alamat, async () => {
+    alamat = pindah;
+    if (hasil instanceof Error) throw hasil;
+    return hasil;
+  });
+  const galat = new Error('putus');
+  assert.deepEqual(await kirim('lunas', 'A'), { hasil: 'lunas' });
+  assert.deepEqual(await kirim(galat, 'A'), { galat });
+  assert.equal(await kirim('lunas', 'B'), null);
+  assert.equal(await kirim(galat, 'B'), null);
 });

@@ -25,5 +25,16 @@ export function statusBayar({ status, lunas, metode, batas_bayar }) {
   return lunas ? 'Lunas' : 'Belum lunas';
 }
 
+/**
+ * Balasan `kirim` untuk `kode`, atau null bila alamat halaman sudah menunjuk kode lain saat balasannya tiba.
+ * @template T
+ * @param {string} kode @param {() => string} kodeAlamat @param {(kode: string) => Promise<T>} kirim
+ * @returns {Promise<{ hasil?: T, galat?: unknown } | null>}
+ */
+export async function kirimSelamaTetap(kode, kodeAlamat, kirim) {
+  const balasan = await kirim(kode).then((hasil) => ({ hasil }), (galat) => ({ galat }));
+  return kodeAlamat() === kode ? balasan : null;
+}
+
 /** Bentuk token pesanan dan kode bayar. Alamat yang terpotong tidak perlu ditanyakan ke server. */
 export const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;

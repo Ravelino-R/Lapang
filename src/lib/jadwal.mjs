@@ -19,16 +19,16 @@ const jamPilihan = (jadwal, { lapanganId, mulai, selesai }) =>
  * Kode untuk pesanGalat() bila pilihan tidak bisa dipesan lagi menurut jadwal terbaru, atau null bila masih bisa.
  * @param {Jadwal} jadwal
  * @param {Pilihan} pilihan
- * @param {string} [milik] tanda pesanan pemesan sendiri yang sudah tercatat
+ * @param {string[]} milik tanda pesanan pemesan sendiri yang sudah tercatat
  */
-export function alasanLepas(jadwal, pilihan, milik) {
+export function alasanLepas(jadwal, pilihan, ...milik) {
   if (jadwal.libur) return 'LIBUR';
   const jam = jamPilihan(jadwal, pilihan);
   if (jam.length < pilihan.selesai - pilihan.mulai) return 'JAM_HILANG';
   if (jam.some((j) => j.keadaan === 'lewat')) return 'JAM_LEWAT';
   const terisi = jam.filter((j) => j.keadaan === 'terisi');
   if (!terisi.length) return null;
-  const sendiri = ({ jam: j }) => milik && bertumpuk(milik, tandaPesanan(jadwal.tanggal, { ...pilihan, mulai: j, selesai: j + 1 }));
+  const sendiri = ({ jam: j }) => milik.some((m) => bertumpuk(m, tandaPesanan(jadwal.tanggal, { ...pilihan, mulai: j, selesai: j + 1 })));
   return terisi.every(sendiri) ? 'JAM_SENDIRI' : 'JAM_TERISI';
 }
 

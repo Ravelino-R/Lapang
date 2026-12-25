@@ -95,4 +95,6 @@ test('jam yang terisi oleh pesanan sendiri tidak disebut diambil orang lain', ()
   assert.equal(alasan({ 19: 'terisi' }, milik('2026-12-26', { lapanganId: 'b' })), 'JAM_TERISI');
   assert.equal(alasan({ 19: 'terisi' }, milik('2026-12-27', {})), 'JAM_TERISI');
   assert.equal(alasan({ 18: 'terisi' }, sendiri), null);
+  const dua = [milik('2026-12-26', { mulai: 19, selesai: 20 }), milik('2026-12-26', { mulai: 20, selesai: 21 })];
+  assert.equal(alasanLepas(jadwal(lapangan('a', [8, 8, 8, 8], { 19: 'terisi', 20: 'terisi' })), pilihan, ...dua), 'JAM_SENDIRI');
 });

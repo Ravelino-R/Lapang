@@ -1,5 +1,6 @@
 import { GalatLapang, jadwal, lihatPesanan, pantau, pesan, type Jadwal, type Metode } from '../lib/api';
 import { alasanLepas, bertumpuk, kunciPesanan, tandaPesanan, totalPilihan, type Kunci } from '../lib/jadwal.mjs';
+import { ingat, periksa, sebabTerisi, setelahCek, type Hasil } from '../lib/terkirim.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
 import { jam, namaSah, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
 import { hariIni, labelTanggal, tambahHari } from '../lib/waktu.mjs';
@@ -19,8 +20,8 @@ let hari = pertama;
 let data: Jadwal | null = null; // jadwal terakhir yang berhasil dimuat, bisa milik tanggal sebelumnya
 let pilihan: Pilihan | null = null;
 let kunci: Kunci | null = null;
-let belumPasti: Kunci | null = null; // terkirim tanpa balasan: bisa jadi sudah tercatat
-let tercatat: Kunci | null = null; // pesanan sendiri yang balasannya hilang, tetapi ternyata masuk
+let ragu: Kunci[] = []; // terkirim tanpa balasan: bisa jadi sudah tercatat, atau baru tiba nanti
+let tercatat: Kunci[] = []; // pesanan sendiri yang balasannya hilang, tetapi ternyata masuk
 let mengirim = false;
 let berakhir = false;
 let urutan = 0;
@@ -100,15 +101,17 @@ async function statusPesanan({ token }: Kunci) {
   }
 }
 
-function kabarkanSudahMasuk(pesanan: Kunci, status: string) {
-  const { token } = pesanan;
-  belumPasti = null;
-  tercatat = status === 'aktif' ? pesanan : null;
-  if (kunci?.token === token) kunci = null; // sudah selesai; jam yang sama nanti berarti pesanan baru
-  el('sebelumnya').textContent = 'Pesanan Anda sebelumnya ternyata sudah masuk. ';
-  const tautan = buat('a', '', 'Lihat pesanan') as HTMLAnchorElement;
-  tautan.href = `${url('pesanan/')}#${token}`;
-  el('sebelumnya').append(tautan);
+/** Mencatat hasil periksa(), dan mengabarkan pesanan yang ternyata masuk. */
+function terapkan(hasil: Hasil[]) {
+  const sesudah = setelahCek({ ragu, tercatat }, hasil);
+  ({ ragu, tercatat } = sesudah);
+  for (const { token, tanda } of sesudah.masuk) {
+    if (kunci?.token === token) kunci = null; // sudah selesai; jam yang sama nanti berarti pesanan baru
+    const tautan = buat('a', '', `Lihat pesanan jam ${jam(+tanda.split('|')[2])}`) as HTMLAnchorElement;
+    tautan.href = `${url('pesanan/')}#${token}`;
+    if (!el('sebelumnya').textContent) el('sebelumnya').textContent = 'Pesanan Anda sebelumnya ternyata sudah masuk.';
+    el('sebelumnya').append(' ', tautan);
+  }
 }
 
 function akhiri() {
@@ -127,22 +130,21 @@ async function muat() {
   }, 800);
   try {
     const baru = await jadwal(kode, tanggal);
-    // Jam yang "terisi" bisa jadi pesanan sendiri yang balasannya tidak sampai. Baca belumPasti sesudah jadwal tiba:
+    // Jam yang "terisi" bisa jadi pesanan sendiri yang balasannya tidak sampai. Baca `ragu` sesudah jadwal tiba:
     // siaran pesanan itu sering memulai pemuatan ini sebelum pengirimannya gagal.
-    const ragu = belumPasti;
-    const masuk = ragu && (await statusPesanan(ragu));
-    // Sesudah dibatalkan, jam pesanan sendiri bisa sungguh diambil orang lain.
-    const milik = masuk ? null : tercatat;
-    if (milik && pilihan && alasanLepas(baru, pilihan, milik.tanda) === 'JAM_SENDIRI' && (await statusPesanan(milik)) !== 'aktif') {
-      if (tercatat === milik) tercatat = null;
-    }
+    // Sesudah dibatalkan, jam pesanan sendiri bisa sungguh diambil orang lain, jadi yang tercatat ikut diperiksa.
+    const milik = pilihan && alasanLepas(baru, pilihan, ...tercatat.map((k) => k.tanda)) === 'JAM_SENDIRI' ? tercatat : [];
+    const cek = await periksa([...ragu, ...milik], statusPesanan);
+    if (cek.gagal) throw cek.gagal;
     if (usang()) return;
     terpasang = nomor;
     data = baru;
     sambungan('');
-    if (masuk && pilihan && tandaKini(pilihan) === ragu.tanda) return pindah(ragu.token);
-    if (masuk && ragu === belumPasti) kabarkanSudahMasuk(ragu, masuk);
-    const alasan = pilihan && alasanLepas(data, pilihan, tercatat?.tanda);
+    const { masuk } = setelahCek({ ragu, tercatat }, cek.hasil);
+    if (masuk.length === 1 && pilihan && tandaKini(pilihan) === masuk[0].tanda) return pindah(masuk[0].token);
+    terapkan(cek.hasil);
+    if (el('kabar').textContent === pesanGalat('JAM_RAGU')) kabar(masuk.length ? '' : pesanGalat('JAM_TERISI')); // sekarang sudah pasti
+    const alasan = pilihan && alasanLepas(data, pilihan, ...tercatat.map((k) => k.tanda));
     if (alasan) lepas(pesanGalat(alasan));
     else gambar();
     tampilkan('utama');
@@ -196,7 +198,7 @@ function segarkan() {
 
 function bukaForm() {
   if (!pilihan) return;
-  kunci = kunciPesanan([belumPasti, kunci], tandaKini(pilihan), () => crypto.randomUUID());
+  kunci = kunciPesanan([...ragu, kunci], tandaKini(pilihan), () => crypto.randomUUID());
   form.hidden = false;
   gambarRingkas();
   nama.focus();
@@ -210,17 +212,18 @@ function isianSah() {
   return !salah;
 }
 
-const TIDAK_BISA_DIPESAN = ['JAM_TERISI', 'JAM_SENDIRI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR'];
+const TIDAK_BISA_DIPESAN = ['JAM_TERISI', 'JAM_SENDIRI', 'JAM_RAGU', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR'];
 
 function gagalKirim(kodeGalat: string) {
   if (kodeGalat === 'GOR_TIDAK_ADA') return akhiri();
+  if (kodeGalat === 'RAGU') return kabar(`Belum bisa dipastikan apakah pesanan Anda sebelumnya sudah masuk, jadi pilihan yang sekarang belum dikirim. Tekan "${labelKirim()}" lagi.`);
   if (kodeGalat === 'LAYANAN_MATI') {
-    belumPasti ??= kunci;
+    ragu = ingat(ragu, kunci!);
     return kabar(`Belum ada balasan, jadi pesanan Anda mungkin sudah masuk. Tekan "${labelKirim()}" lagi. Itu aman, pesanannya tidak akan dobel.`);
   }
   if (TIDAK_BISA_DIPESAN.includes(kodeGalat)) {
     // Server memeriksa token lebih dulu, jadi token yang baru dikirim ini pasti belum tercatat.
-    if (belumPasti?.token === kunci?.token) belumPasti = null;
+    ragu = ragu.filter((k) => k.token !== kunci?.token);
     lepas(pesanGalat(kodeGalat === 'JAM_TIDAK_SAH' ? 'JAM_HILANG' : kodeGalat));
   } else if (kodeGalat === 'NAMA_TIDAK_SAH' || kodeGalat === 'WA_TIDAK_SAH') {
     const isian = kodeGalat === 'NAMA_TIDAK_SAH' ? nama : wa;
@@ -241,33 +244,30 @@ async function kirim() {
   el('kirim').setAttribute('aria-disabled', 'true');
   gambar();
   let kodeGalat = '';
-  let lama: Kunci | null = null; // pesanan lain yang belum pasti tercatat
   try {
     // Pesanan lain yang belum pasti diperiksa dulu, supaya tidak menjadi dua pesanan tanpa disadari.
-    lama = belumPasti && belumPasti.tanda !== tanda ? belumPasti : null;
-    const masuk = lama && (await statusPesanan(lama));
-    if (masuk) {
-      kabarkanSudahMasuk(lama!, masuk);
-      const sama = masuk === 'aktif' && bertumpuk(lama!.tanda, tanda); // misalnya hanya cara bayarnya yang diganti
+    const { hasil, gagal } = await periksa(ragu.filter((k) => k.tanda !== tanda), statusPesanan);
+    const masuk = hasil.filter((h) => h.status);
+    terapkan(hasil);
+    if (masuk.length) {
+      const sama = masuk.some((h) => h.status === 'aktif' && bertumpuk(h.kunci.tanda, tanda)); // misalnya hanya cara bayarnya yang diganti
       kabar(sama ? pesanGalat('JAM_SENDIRI') : `Pilihan yang sekarang belum dikirim. Tekan "${labelKirim()}" lagi bila tetap ingin memesannya.`);
+    } else if (gagal) {
+      if (!(gagal instanceof GalatLapang)) throw gagal;
+      kodeGalat = 'RAGU';
     } else {
-      if (lama) belumPasti = null;
-      kunci = kunciPesanan([belumPasti, kunci], tanda, () => crypto.randomUUID());
+      kunci = kunciPesanan([...ragu, kunci], tanda, () => crypto.randomUUID());
       await pesan(kode, kunci.token, isi);
       return pindah(kunci.token);
     }
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
     kodeGalat = galat.kode;
-    // Hanya cara bayarnya yang diganti: pengiriman sebelumnya bisa tiba terlambat dan mengisi jam ini.
-    if (kodeGalat === 'JAM_TERISI' && lama && bertumpuk(lama.tanda, tanda)) {
-      const status = await statusPesanan(lama).catch(() => null);
-      if (status) kabarkanSudahMasuk(lama, status);
-    }
-    if (kodeGalat === 'JAM_TERISI' && tercatat && bertumpuk(tercatat.tanda, tanda)) {
-      const status = await statusPesanan(tercatat).catch(() => 'aktif');
-      if (status === 'aktif') kodeGalat = 'JAM_SENDIRI';
-      else tercatat = null;
+    // Pengiriman sebelumnya bisa tiba terlambat dan mengisi jam ini, misalnya bila hanya cara bayarnya yang diganti.
+    if (kodeGalat === 'JAM_TERISI') {
+      const cek = await periksa([...ragu, ...tercatat].filter((k) => k.token !== kunci!.token && bertumpuk(k.tanda, tanda)), statusPesanan);
+      terapkan(cek.hasil);
+      kodeGalat = sebabTerisi(cek);
     }
   }
   mengirim = false;

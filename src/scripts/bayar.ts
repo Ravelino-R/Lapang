@@ -1,5 +1,5 @@
 import { GalatLapang, bayarSimulasi, lihatBayar, type Bayar } from '../lib/api';
-import { UUID } from '../lib/bayar.mjs';
+import { kirimSelamaTetap, UUID } from '../lib/bayar.mjs';
 import { jam, pesanGalat, rupiah } from '../lib/teks.mjs';
 import { labelTanggal } from '../lib/waktu.mjs';
 import { url } from '../site';
@@ -31,6 +31,7 @@ let basi = false; // kabar yang tampil gugur setelah pembaruan berikutnya berhas
 let urutan = 0;
 let terpasang = 0;
 
+const kodeAlamat = () => location.hash.slice(1);
 const kabar = (teks: string) => (el('kabar').textContent = teks);
 const mundur = pasangMundur(() => muat());
 
@@ -111,25 +112,18 @@ async function muat() {
 
 async function bayar() {
   if (membayar || !data) return;
-  const ini = kode;
   membayar = mencoba = true;
   kabar('');
   el('bayar').textContent = 'Membayar…';
   el('bayar').setAttribute('aria-disabled', 'true');
-  let hasil: Bayar | null = null;
-  let kodeGalat = '';
-  try {
-    hasil = await bayarSimulasi(ini);
-  } catch (galat) {
-    if (!(galat instanceof GalatLapang)) throw galat;
-    kodeGalat = galat.kode;
-  } finally {
-    membayar = false;
-    terpasang = ++urutan; // pemuatan yang dimulai sebelum pembayaran membawa keadaan lama
-    el('bayar').removeAttribute('aria-disabled');
-  }
-  if (ini !== kode) return buka();
-  if (hasil) return terima(hasil);
+  const balasan = await kirimSelamaTetap(kode, kodeAlamat, bayarSimulasi);
+  membayar = false;
+  terpasang = ++urutan; // pemuatan yang dimulai sebelum pembayaran membawa keadaan lama
+  el('bayar').removeAttribute('aria-disabled');
+  if (!balasan) return buka();
+  if (balasan.hasil) return terima(balasan.hasil);
+  if (!(balasan.galat instanceof GalatLapang)) throw balasan.galat;
+  const kodeGalat = balasan.galat.kode;
   const baru = dariGalat(kodeGalat);
   gambar(baru ?? 'menunggu');
   if (baru) return;
@@ -139,7 +133,7 @@ async function bayar() {
 
 function buka() {
   if (membayar) return; // bayar() membuka kode yang baru sesudah selesai
-  kode = location.hash.slice(1);
+  kode = kodeAlamat();
   data = keadaan = null;
   berakhir = mencoba = basi = false;
   terpasang = ++urutan;
@@ -160,6 +154,6 @@ function buka() {
 el('bayar').addEventListener('click', bayar);
 el('mati-ulang').addEventListener('click', buka);
 addEventListener('hashchange', buka);
-pasangSegar(muat, () => !!data, () => keadaan === 'menunggu');
+pasangSegar(muat, () => !!data && !berakhir, () => keadaan === 'menunggu');
 muatUlangSaatKembali();
 buka();

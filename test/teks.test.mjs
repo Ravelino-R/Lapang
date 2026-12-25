@@ -23,7 +23,7 @@ test('rupiah dan jam', () => {
 test('setiap kode galat punya pesan sendiri', () => {
   const kode = ['GOR_TIDAK_ADA', 'JAM_TERISI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR', 'NAMA_TIDAK_SAH',
     'WA_TIDAK_SAH', 'PENUH', 'PESANAN_TIDAK_ADA', 'TIDAK_BISA_BATAL', 'BUKAN_PEMILIK', 'LAYANAN_MATI',
-    'MASUK_GAGAL', 'TERLALU_SERING', 'METODE_TIDAK_SAH', 'BAYAR_ONLINE_TIDAK_ADA', 'BAYAR_TIDAK_ADA', 'BAYAR_HABIS',
+    'MASUK_GAGAL', 'TERLALU_SERING', 'METODE_TIDAK_SAH', 'BAYAR_ONLINE_TIDAK_ADA', 'BAYAR_TIDAK_ADA', 'BAYAR_HABIS', 'JAM_RAGU',
     'BAYAR_BATAL', 'AKSI_TIDAK_SAH', 'SUDAH_BATAL', 'BERTABRAKAN'];
   const umum = pesanGalat('TIDAK_DIKENAL');
   assert.match(umum, /coba lagi/i);
