@@ -163,7 +163,7 @@ constraint tidak_dobel exclude using gist
 
 **Interfaces — Consumes:** fungsi Tugas 2. **Produces (`api.ts`):** pembungkus `jadwal`, `pesan`, `lihatPesanan`, `batalkanPesanan`, `buatDemo`, `pesanTelepon`, `ubahPesanan`, `ringkasan`, serta `masuk(email, sandi)`, `masukDemo()`, `keluar()`, `gorSaya()`, `simpanGor(isi)`, `simpanLapangan(id, isi)`, `aturLibur(tanggal, libur)`, `pesananHari(tanggal)`, `pantau(kode, saatBerubah): () => void`. Semua melempar `GalatLapang` dengan `kode`; gangguan jaringan atau proyek dijeda menjadi `LAYANAN_MATI`.
 
-- [ ] **Step 1 (Ravelino):** Buat akun dan proyek Supabase gratis, region Singapura. Aktifkan "Allow anonymous sign-ins". Jalankan ketiga migrasi berurutan di SQL Editor. Isi `.env` sesuai `.env.example`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`.
+- [ ] **Step 1 (Ravelino):** Buat akun dan proyek Supabase gratis, region Asia-Pasifik. Aktifkan "Allow anonymous sign-ins". Jalankan ketiga migrasi berurutan di SQL Editor. Isi `.env` sesuai `.env.example`: `PUBLIC_SUPABASE_URL`, `PUBLIC_SUPABASE_KEY`.
 - [ ] **Step 2:** Cocokkan urutan argumen `realtime.send` di proyek sungguhan lewat SQL Editor: `select pg_get_function_arguments(oid) from pg_proc where proname = 'send'`. Contoh di dokumentasi Supabase tidak seragam. Bila berbeda, perbaiki migrasi dan tiruannya bersama-sama.
 - [ ] **Step 3:** Tulis `api.ts`. `pantau` berlangganan channel publik `gor:<kode>` dan memanggil `saatBerubah` juga setelah tersambung ulang.
 - [ ] **Step 4:** Tulis `uji/rebutan.mjs`: buat satu demo, lalu 10 klien memesan jam yang sama lewat `Promise.allSettled`. Pastikan tepat 1 berhasil, 9 `JAM_TERISI`, dan satu pelanggan `pantau` menerima siaran dalam 5 detik. Keluar dengan kode 1 bila tidak.

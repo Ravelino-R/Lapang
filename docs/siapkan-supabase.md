@@ -2,7 +2,7 @@
 
 Dikerjakan sekali oleh pemilik proyek. Nama menu bisa sedikit berbeda bila dashboard berubah.
 
-1. **Buat akun dan proyek** di https://supabase.com/dashboard. Pilih paket Free dan region Singapore. Simpan kata sandi database di pengelola kata sandi; situs ini tidak memerlukannya.
+1. **Buat akun dan proyek** di https://supabase.com/dashboard. Pilih paket Free dan region Asia-Pacific (server mana pun di wilayah itu cukup untuk demo). Simpan kata sandi database di pengelola kata sandi; situs ini tidak memerlukannya.
 2. **Izinkan pengunjung tanpa akun:** Authentication → Sign In / Providers → nyalakan "Allow anonymous sign-ins", lalu simpan.
 3. **Buat tabel dan aturannya:** buka SQL Editor. Tempel dan jalankan isi tiap berkas di `supabase/migrations/`, satu per satu dan berurutan:
    1. `0001_tabel.sql`
