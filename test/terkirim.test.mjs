@@ -40,6 +40,7 @@ test('yang masuk lalu batal dikabarkan, tetapi tidak dianggap mengisi jam', () =
 test('pemeriksaan yang gagal tidak dianggap "tidak tercatat"', async () => {
   const cek = await periksa([T1, T2], server({ t1: 'mati', t2: 'aktif' }));
   assert.equal(cek.gagal.message, 't1');
+  assert.deepEqual(token(cek.belum), ['t1']);
   const sesudah = setelahCek({ ragu: [T1, T2], tercatat: [] }, cek.hasil);
   assert.deepEqual([token(sesudah.ragu), token(sesudah.masuk)], [['t1'], ['t2']]);
 });

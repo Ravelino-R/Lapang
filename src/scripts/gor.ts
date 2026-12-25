@@ -135,15 +135,18 @@ async function muat() {
     // Sesudah dibatalkan, jam pesanan sendiri bisa sungguh diambil orang lain, jadi yang tercatat ikut diperiksa.
     const milik = pilihan && alasanLepas(baru, pilihan, ...tercatat.map((k) => k.tanda)) === 'JAM_SENDIRI' ? tercatat : [];
     const cek = await periksa([...ragu, ...milik], statusPesanan);
-    if (cek.gagal) throw cek.gagal;
+    if (cek.gagal && !(cek.gagal instanceof GalatLapang)) throw cek.gagal;
     if (usang()) return;
+    // Yang belum pasti hanya menahan jadwal ini bila jamnya sedang dipilih; selain itu cukup ditanyakan lagi nanti.
+    const kini = pilihan && tandaKini(pilihan);
+    if (kini && cek.belum.some((k) => bertumpuk(k.tanda, kini))) throw cek.gagal;
     terpasang = nomor;
     data = baru;
     sambungan('');
     const { masuk } = setelahCek({ ragu, tercatat }, cek.hasil);
-    if (masuk.length === 1 && pilihan && tandaKini(pilihan) === masuk[0].tanda) return pindah(masuk[0].token);
+    if (masuk.length === 1 && kini === masuk[0].tanda) return pindah(masuk[0].token);
     terapkan(cek.hasil);
-    if (el('kabar').textContent === pesanGalat('JAM_RAGU')) kabar(masuk.length ? '' : pesanGalat('JAM_TERISI')); // sekarang sudah pasti
+    if (!cek.gagal && el('kabar').textContent === pesanGalat('JAM_RAGU')) kabar(masuk.length ? '' : pesanGalat('JAM_TERISI')); // sekarang sudah pasti
     const alasan = pilihan && alasanLepas(data, pilihan, ...tercatat.map((k) => k.tanda));
     if (alasan) lepas(pesanGalat(alasan));
     else gambar();
@@ -271,10 +274,11 @@ async function kirim() {
     }
   }
   mengirim = false;
+  terpasang = ++urutan; // pemuatan yang dimulai sebelum atau selama mengirim membawa keadaan lama
   el('kirim').removeAttribute('aria-disabled');
   gambar();
   if (kodeGalat) gagalKirim(kodeGalat);
-  muat(); // jadwal yang tiba selama mengirim dilewatkan
+  muat(); // menggantikan pemuatan yang digugurkan tadi
 }
 
 saatJadwalDiketuk((lapanganId, j) => {

@@ -5,16 +5,24 @@
 export const ingat = (ragu, kunci) => (ragu.some((k) => k.token === kunci.token) ? ragu : [...ragu, kunci]);
 
 /**
- * Menanyakan semuanya sekaligus. Yang gagal ditanyakan tidak masuk `hasil`: itu belum pasti, bukan "tidak tercatat".
+ * Menanyakan semuanya sekaligus. Yang gagal ditanyakan masuk `belum`, bukan `hasil`: itu belum pasti, bukan "tidak tercatat".
  * @param {Kunci[]} daftar @param {(kunci: Kunci) => Promise<string | null>} status
  */
 export async function periksa(daftar, status) {
   /** @type {Hasil[]} */
   const hasil = [];
+  /** @type {Kunci[]} */
+  const belum = [];
   /** @type {unknown} */
   let gagal = null;
-  await Promise.all(daftar.map((kunci) => status(kunci).then((s) => hasil.push({ kunci, status: s }), (galat) => (gagal ??= galat))));
-  return { hasil, gagal };
+  await Promise.all(daftar.map((kunci) => status(kunci).then(
+    (s) => hasil.push({ kunci, status: s }),
+    (galat) => {
+      belum.push(kunci);
+      gagal ??= galat;
+    },
+  )));
+  return { hasil, belum, gagal };
 }
 
 /**

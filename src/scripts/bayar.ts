@@ -122,7 +122,10 @@ async function bayar() {
   el('bayar').removeAttribute('aria-disabled');
   if (!balasan) return buka();
   if (balasan.hasil) return terima(balasan.hasil);
-  if (!(balasan.galat instanceof GalatLapang)) throw balasan.galat;
+  if (!(balasan.galat instanceof GalatLapang)) {
+    gambar('menunggu'); // tombolnya kembali bertuliskan "Bayar"
+    throw balasan.galat;
+  }
   const kodeGalat = balasan.galat.kode;
   const baru = dariGalat(kodeGalat);
   gambar(baru ?? 'menunggu');
