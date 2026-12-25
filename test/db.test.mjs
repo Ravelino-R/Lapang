@@ -28,7 +28,8 @@ async function buatGor(isi = {}) {
 const pesan = (gor, isi = {}) =>
   anon.rpc('pesan', {
     p_kode: gor.kode, p_token: randomUUID(), p_lapangan: gor.lap1, p_tanggal: hari(1),
-    p_mulai: 19, p_selesai: 21, p_nama: 'Budi Rahasia', p_wa: '081234567890', ...isi,
+    p_mulai: 19, p_selesai: 21, p_nama: 'Budi Rahasia', p_wa: '081234567890',
+    p_metode: 'online', ...isi,
   });
 const telepon = (gor, isi = {}) =>
   gor.pemilik.rpc('pesan_telepon', {
@@ -60,15 +61,16 @@ test('bentuk pesanan', async () => {
   const gor = await buatGor();
   const p_token = randomUUID();
   const hasil = await pesan(gor, { p_token, p_nama: '  Budi \n Santoso ' });
-  const { kode, ...isi } = hasil;
+  const { kode, kode_bayar, sisa_detik, ...isi } = hasil;
   assert.match(kode, /^[A-Z]{6}$/);
   assert.match(gor.kode, /^[a-z]{10}$/);
   assert.deepEqual(isi, {
     gor: 'GOR Uji', gor_kode: gor.kode, lapangan: 'Lap 1', tanggal: hari(1), mulai: 19, selesai: 21,
     nama: 'Budi Santoso', total: 180000, status: 'aktif', lunas: false, bisa_batal: true,
-    metode: 'tempat', kode_bayar: null, sisa_detik: null,
+    metode: 'online',
   });
-  assert.deepEqual(await anon.rpc('lihat_pesanan', { p_token }), hasil);
+  assert.ok(kode_bayar && sisa_detik > 890);
+  assert.partialDeepStrictEqual(await anon.rpc('lihat_pesanan', { p_token }), { kode, kode_bayar, ...isi });
   assert.equal((await barisPesanan(gor))[0].asal, 'online');
 });
 
@@ -254,7 +256,7 @@ test('GOR contoh menerima paling banyak 200 pesanan', async () => {
 
   const tetap = await buatGor({ kedaluwarsa: null });
   await isi(tetap, 200);
-  await pesan(tetap);
+  await pesan(tetap, { p_metode: 'tempat' });
 });
 
 test('pengunjung tidak bisa membaca tabel, dan jadwal tidak memuat data pemesan', async () => {

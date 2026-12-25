@@ -28,7 +28,8 @@ let urutan = 0;
 let terpasang = 0;
 
 const kabar = (teks: string) => (el('kabar').textContent = teks);
-const metode = (): Metode => (data?.bayar_online ? (form.elements.namedItem('metode') as RadioNodeList).value as Metode : 'tempat');
+// GOR contoh selalu dibayar dulu. GOR tetap belum punya pembayaran sungguhan, jadi masih dibayar di sana.
+const metode = (): Metode => (data?.bayar_online ? 'online' : 'tempat');
 const labelKirim = () => (metode() === 'online' ? 'Pesan dan bayar' : 'Kirim pesanan');
 const tandaKini = (p: Pilihan) => tandaPesanan(hari, p, metode());
 
@@ -42,8 +43,9 @@ const gambarTanggal = () =>
   gambarDeret(el('tanggal'), Array.from({ length: 14 }, (_, i) => tambahHari(pertama, i)), hari);
 
 function gambarCara() {
-  el('cara').hidden = !data?.bayar_online;
-  el('cara-bantuan').textContent = metode() === 'online' ? 'QR atau transfer bank. Simulasi, tanpa uang sungguhan.' : 'Bayar langsung di GOR saat datang.';
+  el('cara').textContent = metode() === 'online'
+    ? 'Bayar lewat QR atau transfer dalam 15 menit, atau jamnya dilepas. Simulasi, tanpa uang sungguhan.'
+    : 'Bayar langsung di GOR saat datang.';
   if (!mengirim) el('kirim').textContent = labelKirim();
 }
 
@@ -68,7 +70,7 @@ function gambar() {
   gambarCara();
   if (!data) return;
   el('nama-gor').textContent = data.nama;
-  el('info-gor').textContent = `Badminton, buka ${jam(data.jam_buka)} sampai ${jam(data.jam_tutup)}. Bayar ${data.bayar_online ? 'sekarang (simulasi) atau ' : ''}di tempat.`;
+  el('info-gor').textContent = `Badminton, buka ${jam(data.jam_buka)} sampai ${jam(data.jam_tutup)}. Bayar ${data.bayar_online ? 'saat memesan (simulasi)' : 'di tempat'}.`;
   document.title = `${data.nama} | Lapang`;
   el('wa-bantuan').textContent = data.bayar_online // hanya ada di GOR contoh
     ? 'Ini demo. Pembuat GOR contoh ini bisa melihat nama dan nomor Anda, jadi pakai nomor rekaan.'
@@ -77,7 +79,7 @@ function gambar() {
   const basi = data.tanggal !== hari;
   el('jadwal').classList.toggle('basi', basi);
   el('jadwal').inert = basi || mengirim;
-  el('tanggal').inert = el('cara').inert = mengirim;
+  el('tanggal').inert = mengirim;
 }
 
 /** Melepas pilihan karena keadaannya berubah, bukan karena pemesan. Isian nama dan nomor dibiarkan. */
@@ -256,7 +258,7 @@ async function kirim() {
     const masuk = hasil.filter((h) => h.status);
     terapkan(hasil);
     if (masuk.length) {
-      const sama = masuk.some((h) => h.status === 'aktif' && bertumpuk(h.kunci.tanda, tanda)); // misalnya hanya cara bayarnya yang diganti
+      const sama = masuk.some((h) => h.status === 'aktif' && bertumpuk(h.kunci.tanda, tanda));
       kabar(sama ? pesanGalat('JAM_SENDIRI') : `Pilihan yang sekarang belum dikirim. Tekan "${labelKirim()}" lagi bila tetap ingin memesannya.`);
     } else if (gagal) {
       if (!(gagal instanceof GalatLapang)) throw gagal;
@@ -269,7 +271,7 @@ async function kirim() {
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
     kodeGalat = galat.kode;
-    // Pengiriman sebelumnya bisa tiba terlambat dan mengisi jam ini, misalnya bila hanya cara bayarnya yang diganti.
+    // Pengiriman sebelumnya bisa tiba terlambat dan mengisi jam ini.
     if (kodeGalat === 'JAM_TERISI') {
       const cek = await periksa([...ragu, ...tercatat].filter((k) => k.token !== kunci!.token && bertumpuk(k.tanda, tanda)), statusPesanan);
       terapkan(cek.hasil);
@@ -303,7 +305,6 @@ el('tutup').addEventListener('click', () => {
   if (pilihan) el('pesan').focus();
   else el('kabar').focus({ preventScroll: true });
 });
-el('cara').addEventListener('change', gambarCara);
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   kirim();

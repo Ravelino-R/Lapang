@@ -59,12 +59,14 @@ test('pesanan online menahan jam 15 menit dan punya kode bayar sendiri', async (
   assert.ok(tepat);
 });
 
-test('tanpa p_metode, dan lewat telepon, pesanan dibayar di tempat', async () => {
+test('di GOR contoh pemesan harus membayar dulu; pesanan telepon tetap dibayar di tempat', async () => {
   const gor = await buatGor();
   const isi = { p_lapangan: gor.lap, p_tanggal: besok, p_nama: 'Sari', p_wa: '081234567890' };
-  const online = await anon.rpc('pesan', { ...isi, p_kode: gor.kode, p_token: randomUUID(), p_mulai: 9, p_selesai: 10 });
+  await ditolak(anon.rpc('pesan', { ...isi, p_kode: gor.kode, p_token: randomUUID(), p_mulai: 9, p_selesai: 10 }), 'METODE_TIDAK_SAH');
+  await ditolak(pesan(gor, { p_metode: 'tempat' }), 'METODE_TIDAK_SAH');
+  assert.equal(await keadaanJam(gor, 19), 'kosong');
   const telepon = await gor.pemilik.rpc('pesan_telepon', { ...isi, p_mulai: 10, p_selesai: 11 });
-  for (const p of [online, telepon]) assert.partialDeepStrictEqual(p, { metode: 'tempat', kode_bayar: null, sisa_detik: null, bisa_batal: true });
+  assert.partialDeepStrictEqual(telepon, { metode: 'tempat', kode_bayar: null, sisa_detik: null, bisa_batal: true });
   assert.equal((await db.sql(`select count(*)::int as n from pg_proc where proname = 'pesan' and pronamespace = 'public'::regnamespace`))[0].n, 1);
 });
 
@@ -246,7 +248,7 @@ test('pemilik tidak bisa menandai lunas pesanan yang sudah habis', async () => {
 
 test('pesanan yang sudah batal tidak bisa ditandai lunas atau belum lunas', async () => {
   for (const p_metode of ['online', 'tempat']) {
-    const gor = await buatGor();
+    const gor = await buatGor(...(p_metode === 'tempat' ? [null] : []));
     const token = randomUUID();
     await pesan(gor, { p_token: token, p_metode });
     await batalkan(token);
@@ -302,4 +304,25 @@ test('0004 dipasang di atas data lama, dan menjalankannya dua kali tidak menguba
     p_nama: 'Budi', p_wa: '081234567890', p_metode: 'online',
   });
   assert.equal((await lama.sebagai('anon').rpc('bayar_simulasi', { p_kode: kode_bayar })).keadaan, 'lunas');
+});
+
+test('0006 bisa dijalankan ulang, dan pesanan bayar di tempat yang sudah ada tetap bisa dilihat, dikirim ulang, dan dibatalkan', async (t) => {
+  const lama = await buatDb(['0001_tabel.sql', '0002_fungsi.sql', '0004_bayar.sql', '0005_batas_demo.sql']);
+  t.after(() => lama.tutup());
+  const kode = await lama.sebagai('authenticated', await lama.penggunaBaru()).rpc('buat_demo');
+  const tamu = lama.sebagai('anon');
+  const p_tanggal = tambahHari(hariIni(), 13);
+  const { lapangan } = await tamu.rpc('jadwal', { p_kode: kode, p_tanggal });
+  const isi = {
+    p_kode: kode, p_token: randomUUID(), p_lapangan: lapangan[0].id, p_tanggal, p_mulai: 12, p_selesai: 13,
+    p_nama: 'Budi', p_wa: '081234567890', p_metode: 'tempat',
+  };
+  const sebelum = await tamu.rpc('pesan', isi);
+  const izin = () => lama.sql(`select proacl::text, proconfig, prosecdef from pg_proc where proname = 'pesan'`);
+  const izinLama = await izin();
+  for (let i = 0; i < 2; i++) await lama.pasang('0006_bayar_dulu.sql');
+  assert.deepEqual(await izin(), izinLama);
+  assert.deepEqual(await tamu.rpc('pesan', isi), sebelum); // kirim ulang dari sebelum 0006
+  await ditolak(tamu.rpc('pesan', { ...isi, p_token: randomUUID(), p_mulai: 14, p_selesai: 15 }), 'METODE_TIDAK_SAH');
+  assert.equal((await tamu.rpc('batalkan_pesanan', { p_token: isi.p_token })).status, 'batal');
 });

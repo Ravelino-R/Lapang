@@ -35,7 +35,7 @@ const pemanggil = (/** @type {(teks: string, args?: unknown[]) => Promise<any[]>
 });
 
 /** @typedef {Awaited<ReturnType<typeof buatDb>>} Db */
-export async function buatDb(berkas = ['0001_tabel.sql', '0002_fungsi.sql', '0004_bayar.sql', '0005_batas_demo.sql']) {
+export async function buatDb(berkas = ['0001_tabel.sql', '0002_fungsi.sql', '0004_bayar.sql', '0005_batas_demo.sql', '0006_bayar_dulu.sql']) {
   const pg = new PGlite({ extensions: { btree_gist } });
   await pg.exec(TIRUAN);
   const pasang = async (/** @type {string} */ nama) => void (await pg.exec(await migrasi(nama)));

@@ -14,8 +14,8 @@
 
 ## Alur pemesan
 
-1. Di formulir ada "Cara bayar": **Bayar sekarang** (QR atau transfer) atau **Bayar di tempat**.
-2. "Bayar sekarang" mencatat pesanan dan menahan jamnya 15 menit. Halaman pesanan menampilkan "Menunggu pembayaran" dengan sisa waktu dan dua cara bayar:
+1. Pesanan di GOR contoh harus dibayar saat memesan. Pilihan "Bayar di tempat" dihapus, karena orang bisa memesan lalu tidak datang.
+2. Mengirim formulir mencatat pesanan dan menahan jamnya 15 menit. Halaman pesanan menampilkan "Menunggu pembayaran" dengan sisa waktu dan dua cara bayar:
    - **QR:** kode QR yang membuka halaman "Dompet Main-main" di situs ini. Bisa dipindai dengan HP lain, atau dibuka lewat tombol di perangkat yang sama.
    - **Transfer bank:** nomor rekening rekaan di "Bank Main-main", dengan tombol yang membuka halaman yang sama.
 3. Di Dompet Main-main tampil GOR, jam, dan total. Tekan "Bayar", lalu halaman pesanan di layar pertama berubah menjadi "Lunas" tanpa dimuat ulang.
@@ -50,4 +50,4 @@ Uang sungguhan, payment gateway, pengembalian dana, uang muka, dan kartu.
 - Memindai QR dari perangkat lain dan menekan "Bayar" membuat pesanan lunas di layar pertama tanpa dimuat ulang.
 - Pesanan yang tidak dibayar melepas jamnya setelah 15 menit, dan tidak pernah terjadi dobel booking.
 - GOR tetap menolak pembayaran simulasi.
-- "Bayar di tempat" berjalan seperti sebelumnya.
+- Database menolak pesanan tanpa bayar online di GOR contoh. Pesanan telepon tetap "Di tempat".

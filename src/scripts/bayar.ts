@@ -12,8 +12,8 @@ type Keadaan = Bayar['keadaan'] | 'berhasil' | 'BAYAR_TIDAK_ADA' | 'GOR_TIDAK_AD
 
 const TULISAN: Record<Keadaan, [judul: string, teks: string]> = {
   menunggu: ['Bayar sewa lapangan', ''],
-  berhasil: ['Pembayaran berhasil', 'Pesanannya sudah lunas. Kembali ke layar pesanan untuk melihatnya.'],
-  lunas: ['Tagihan ini sudah lunas', 'Tidak perlu dibayar lagi. Kembali ke layar pesanan untuk melihat pesanannya.'],
+  berhasil: ['Pembayaran berhasil', 'Pesanannya sudah lunas. Rinciannya ada di layar pesanan.'],
+  lunas: ['Tagihan ini sudah lunas', 'Tidak perlu dibayar lagi. Rinciannya ada di layar pesanan.'],
   habis: ['Waktu bayar habis', 'Pesanannya batal dan jamnya dilepas. Pesan lagi dari layar pesanan bila jamnya masih kosong.'],
   batal: ['Pesanan ini dibatalkan', 'Tidak ada yang perlu dibayar. Pesan lagi dari layar pesanan bila masih ingin main.'],
   BAYAR_TIDAK_ADA: ['Kode bayar tidak berlaku', 'Pindai lagi QR di halaman pesanan. Kode juga berhenti berlaku bila pesanannya sudah dibayar di tempat, atau GOR contohnya sudah terhapus.'],
@@ -55,6 +55,7 @@ function gambar(baru: Keadaan) {
   el('sisa').hidden = el('bayar').hidden = !menunggu;
   if (!menunggu) mundur(null);
   el('kembali').className = menunggu ? 'kecil' : 'utama';
+  if (!menunggu) el('kembali').hidden = false;
   el('bon').hidden = !data;
   if (data) {
     tulis({
@@ -148,8 +149,10 @@ function buka() {
   for (const id of ['bon', 'sisa', 'bayar']) el(id).hidden = true;
   el('utama').dataset.keadaan = '';
   const asal = pesananAsal(kode);
+  // HP yang memindai QR tidak mengenal pesanannya, jadi baru sesudah selesai diberi jalan ke beranda.
   el('kembali').hidden = !asal;
-  if (asal) el<HTMLAnchorElement>('kembali').href = `${url('pesanan/')}#${asal}`;
+  el('kembali').textContent = asal ? 'Kembali ke pesanan' : 'Kembali ke beranda';
+  el<HTMLAnchorElement>('kembali').href = asal ? `${url('pesanan/')}#${asal}` : url();
   tampilkan('utama');
   muat();
 }

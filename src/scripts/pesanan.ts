@@ -80,6 +80,10 @@ function gambar(p: Pesanan) {
   el('diterima').hidden = baru !== 'lunas';
   el('lepas').hidden = baru !== 'habis';
   el('ke-jadwal').hidden = baru === 'habis';
+  // Sesudah lunas, langkah berikutnya biasanya kembali, jadi tombol itu yang pertama.
+  el('ke-jadwal').className = baru === 'lunas' ? 'utama gelap' : 'kecil';
+  el('salin').className = baru === 'lunas' ? 'kecil' : 'utama gelap';
+  if (baru === 'lunas' && el('ke-jadwal').previousElementSibling) el('aksi').prepend(el('ke-jadwal'));
   el('batal').hidden = !p.bisa_batal;
   if (!p.bisa_batal) tanya(false);
   el('rinci').hidden = false;

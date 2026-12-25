@@ -10,8 +10,9 @@ Dikerjakan sekali oleh pemilik proyek. Nama menu bisa sedikit berbeda bila dashb
    3. `0003_hapus_terjadwal.sql`
    4. `0004_bayar.sql`
    5. `0005_batas_demo.sql`
+   6. `0006_bayar_dulu.sql`
 
-   Berhenti pada galat pertama dan catat pesannya. Berkas 1 dan 2 hanya untuk database kosong, jangan dijalankan dua kali. Bila proyeknya sudah berjalan dengan berkas 1 sampai 3, cukup jalankan berkas 4 lalu 5 (lihat di bawah). Bila berkas 4 juga sudah, cukup berkas 5.
+   Berhenti pada galat pertama dan catat pesannya. Berkas 1 dan 2 hanya untuk database kosong, jangan dijalankan dua kali. Bila proyeknya sudah berjalan dengan berkas 1 sampai 3, cukup jalankan berkas 4 lalu 5 (lihat di bawah). Bila berkas 4 juga sudah, cukup berkas 5 dan 6.
 4. **Isi kunci publik:** salin `.env.example` menjadi `.env`. Ambil Project URL dan Publishable key dari tombol Connect (atau Settings → API Keys), lalu isi keduanya.
 
 Kunci yang diawali `sb_secret_`, kunci `service_role`, dan kata sandi database tidak dipakai di proyek ini. Jangan dimasukkan ke berkas atau dikirim lewat chat.
@@ -50,4 +51,16 @@ select
   exists (select from pg_policies
     where schemaname = 'public' and tablename = 'libur' and policyname = 'batas_tanggal') as batas_ada,
   pg_get_functiondef('public.hapus_demo()'::regprocedure) like '%delete from public.gor%' as pembersih_baru;
+```
+
+## Mewajibkan bayar saat memesan di proyek yang sudah berjalan
+
+`0006_bayar_dulu.sql` membuat GOR contoh menolak pesanan "bayar di tempat" dari pemesan. Pesanan yang sudah ada dan pesanan telepon tidak berubah. Jalankan sesudah versi situs yang baru terbit, karena versi lama masih menawarkan bayar di tempat. Aman diulang.
+
+1. SQL Editor → tempel seluruh isi `supabase/migrations/0006_bayar_dulu.sql` → Run.
+2. Periksa hasilnya. Kolomnya harus `true`:
+
+```sql
+select prosrc like '%distinct from ''online''%' as bayar_dulu from pg_proc
+where proname = 'pesan' and pronamespace = 'public'::regnamespace;
 ```

@@ -24,9 +24,9 @@ Pemesan tidak punya izin membaca tabel. Jadwal umum hanya memuat jam, harga, dan
 
 ## Pembayaran simulasi
 
-Tidak ada uang, bank, atau payment gateway sungguhan. "Bayar sekarang" menahan jam selama 15 menit dan menampilkan QR ke "Dompet Main-main", halaman rekaan di situs ini. Setelah "Bayar" ditekan di sana, halaman pesanan berubah menjadi lunas. Lewat 15 menit, pesanan batal dan jamnya bisa dipesan lagi.
+Tidak ada uang, bank, atau payment gateway sungguhan. Memesan di GOR contoh menahan jam selama 15 menit dan menampilkan QR ke "Dompet Main-main", halaman rekaan di situs ini. Setelah "Bayar" ditekan di sana, halaman pesanan berubah menjadi lunas. Lewat 15 menit, pesanan batal dan jamnya bisa dipesan lagi.
 
-QR-nya berisi alamat situs, bukan QRIS. Pembayaran simulasi hanya ada di GOR contoh; GOR tetap hanya menerima bayar di tempat, dan database yang menolaknya.
+QR-nya berisi alamat situs, bukan QRIS. Di GOR contoh pemesan tidak bisa memilih bayar di tempat, supaya tidak ada jam yang tertahan oleh orang yang tidak datang; database yang menolaknya. Pembayaran simulasi tidak berlaku di GOR tetap, karena bisa menandai lunas tanpa uang.
 
 ![Halaman menunggu pembayaran dengan QR, sisa waktu, dan tulisan "Simulasi, tanpa uang sungguhan"](docs/gambar/bayar.jpg)
 

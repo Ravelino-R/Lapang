@@ -32,7 +32,7 @@ Butir bertanda **(usulan)** belum dibahas saat rancangan disetujui. Itu pilihan 
 2. Isi nama dan nomor WhatsApp.
 3. Dapat kode booking dan halaman pesanan untuk melihat atau membatalkan.
 
-Bayar di tempat. Jam yang baru diambil orang lain berubah menjadi "terisi" tanpa memuat ulang halaman.
+Di GOR contoh, pemesan membayar saat memesan (simulasi). Jam yang baru diambil orang lain berubah menjadi "terisi" tanpa memuat ulang halaman.
 
 ## Pemilik (perlu login)
 
