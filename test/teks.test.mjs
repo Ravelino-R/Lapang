@@ -22,12 +22,15 @@ test('rupiah dan jam', () => {
 
 test('setiap kode galat punya pesan sendiri', () => {
   const kode = ['GOR_TIDAK_ADA', 'JAM_TERISI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR', 'NAMA_TIDAK_SAH',
-    'WA_TIDAK_SAH', 'PENUH', 'PESANAN_TIDAK_ADA', 'TIDAK_BISA_BATAL', 'BUKAN_PEMILIK', 'LAYANAN_MATI'];
+    'WA_TIDAK_SAH', 'PENUH', 'PESANAN_TIDAK_ADA', 'TIDAK_BISA_BATAL', 'BUKAN_PEMILIK', 'LAYANAN_MATI',
+    'MASUK_GAGAL', 'TERLALU_SERING'];
   const umum = pesanGalat('TIDAK_DIKENAL');
   assert.match(umum, /coba lagi/i);
   const pesan = kode.map(pesanGalat);
   assert.equal(new Set([umum, ...pesan]).size, kode.length + 1);
   assert.match(pesanGalat('NAMA_TIDAK_SAH'), /2 sampai 60/);
   assert.match(pesanGalat('PENUH'), /200/);
+  assert.match(pesanGalat('MASUK_GAGAL'), /kata sandi/);
+  assert.match(pesanGalat('TERLALU_SERING'), /nanti/);
   assert.equal(pesanGalat('toString'), umum);
 });

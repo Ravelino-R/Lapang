@@ -24,8 +24,10 @@ const GALAT = {
   TIDAK_BISA_BATAL: 'Pesanan yang sudah lunas atau sudah mulai tidak bisa dibatalkan. Hubungi pengelola GOR.',
   BUKAN_PEMILIK: 'Anda bukan pemilik GOR ini. Masuk dengan akun pemiliknya.',
   LAYANAN_MATI: 'Demo sedang istirahat karena layanannya tidak menjawab. Periksa internet Anda atau buka lagi nanti.',
+  MASUK_GAGAL: 'Email atau kata sandi salah. Periksa lagi keduanya.',
+  TERLALU_SERING: 'Terlalu banyak percobaan dari jaringan ini. Coba lagi nanti.',
 };
 
-/** @param {string} kode kode galat dari database */
+/** @param {string} kode kode galat dari database atau api.ts */
 export const pesanGalat = (kode) =>
   Object.hasOwn(GALAT, kode) ? GALAT[/** @type {keyof typeof GALAT} */ (kode)] : 'Ada yang tidak beres. Silakan coba lagi.';

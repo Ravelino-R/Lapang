@@ -1,0 +1,236 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { kodeGalat } from './galat.mjs';
+
+// Tanggal selalu 'YYYY-MM-DD' menurut Jakarta, dan jam selesai tidak ikut dipakai.
+
+export type Jadwal = {
+  nama: string;
+  tanggal: string;
+  libur: boolean;
+  jam_buka: number;
+  jam_tutup: number;
+  lapangan: { id: string; nama: string; jam: JamJadwal[] }[];
+};
+export type JamJadwal = { jam: number; harga: number; keadaan: 'kosong' | 'terisi' | 'lewat' };
+
+export type Pesanan = {
+  kode: string;
+  gor: string;
+  gor_kode: string;
+  lapangan: string;
+  tanggal: string;
+  mulai: number;
+  selesai: number;
+  nama: string;
+  total: number;
+  status: 'aktif' | 'batal';
+  lunas: boolean;
+  bisa_batal: boolean;
+};
+
+export type PesananHari = {
+  id: string;
+  kode: string;
+  lapangan_id: string;
+  jam_mulai: number;
+  jam_selesai: number;
+  nama: string;
+  wa: string | null;
+  total: number;
+  asal: 'online' | 'telepon';
+  status: 'aktif' | 'batal';
+  lunas: boolean;
+};
+
+export type IsiPesanan = { lapangan: string; tanggal: string; mulai: number; selesai: number; nama: string; wa: string };
+export type AksiPesanan = 'batal' | 'lunas' | 'belum_lunas';
+
+export type IsiGor = { nama: string; jam_buka: number; jam_tutup: number; ramai_mulai: number; ramai_selesai: number };
+export type IsiLapangan = { nama: string; harga_biasa: number; harga_ramai: number; aktif: boolean };
+export type Lapangan = IsiLapangan & { id: string; urutan: number };
+/** `kedaluwarsa` null berarti GOR tetap; `libur` berisi tanggal. */
+export type Gor = IsiGor & { id: string; kode: string; kedaluwarsa: string | null; lapangan: Lapangan[]; libur: string[] };
+
+export type Ringkasan = { pendapatan: number; jumlah: number; per_jam: { jam: number; terpesan: number }[] };
+
+/** Satu-satunya galat dari file ini. `kode` untuk pesanGalat(), galat aslinya di `cause`. */
+export class GalatLapang extends Error {
+  readonly kode: string;
+  constructor(kode: string, cause?: unknown) {
+    super(kode, { cause });
+    this.name = 'GalatLapang';
+    this.kode = kode;
+  }
+}
+
+let klienBersama: SupabaseClient | undefined;
+
+// Dibuat saat pertama dipakai, supaya situs bisa di-build tanpa pengaturan.
+function klien() {
+  try {
+    return (klienBersama ??= createClient(import.meta.env.PUBLIC_SUPABASE_URL, import.meta.env.PUBLIC_SUPABASE_KEY, {
+      auth: { detectSessionInUrl: false }, // bagian # di alamat dipakai untuk kode GOR dan token pesanan
+    }));
+  } catch (galat) {
+    throw new GalatLapang('LAYANAN_MATI', galat);
+  }
+}
+
+type Balasan = { data: unknown; error: Parameters<typeof kodeGalat>[0] | null; status?: number };
+
+async function ambil<T>(permintaan: PromiseLike<Balasan>): Promise<T> {
+  const { data, error, status } = await permintaan;
+  if (error) throw new GalatLapang(kodeGalat(error, error.status ?? status), error);
+  return data as T;
+}
+
+const panggil = async <T>(fungsi: string, isi?: object) => ambil<T>(klien().rpc(fungsi, isi));
+
+// Untuk pemesan.
+
+export const jadwal = (kode: string, tanggal: string) => panggil<Jadwal>('jadwal', { p_kode: kode, p_tanggal: tanggal });
+
+const isiPesanan = (isi: IsiPesanan) => ({
+  p_lapangan: isi.lapangan,
+  p_tanggal: isi.tanggal,
+  p_mulai: isi.mulai,
+  p_selesai: isi.selesai,
+  p_nama: isi.nama,
+  p_wa: isi.wa,
+});
+
+/** Aman diulang dengan token yang sama: pesanannya tetap satu. */
+export const pesan = (kode: string, token: string, isi: IsiPesanan) =>
+  panggil<Pesanan>('pesan', { p_kode: kode, p_token: token, ...isiPesanan(isi) });
+
+export const lihatPesanan = (token: string) => panggil<Pesanan>('lihat_pesanan', { p_token: token });
+export const batalkanPesanan = (token: string) => panggil<Pesanan>('batalkan_pesanan', { p_token: token });
+
+let penutupan: Promise<unknown> = Promise.resolve();
+
+/**
+ * Memanggil `saatBerubah` dengan tanggal yang berubah, atau null bila semua tanggal perlu dimuat ulang
+ * (pengaturan GOR berubah, atau baru tersambung lagi). Satu kode cukup dipantau sekali per halaman.
+ */
+export function pantau(kode: string, saatBerubah: (tanggal: string | null) => void): () => void {
+  const k = klien();
+  let berhenti = false;
+  let pernahTersambung = false;
+  let saluran: ReturnType<SupabaseClient['channel']> | undefined;
+
+  // Selama saluran lama masih ditutup, supabase-js memberikan saluran itu lagi untuk kode yang sama.
+  penutupan.then(() => {
+    if (berhenti) return;
+    saluran = k
+      .channel(`gor:${kode}`)
+      .on('broadcast', { event: 'berubah' }, ({ payload }) => {
+        if (!berhenti) saatBerubah(payload?.tanggal ?? null);
+      })
+      .subscribe((status) => {
+        if (berhenti || status !== 'SUBSCRIBED') return;
+        if (pernahTersambung) saatBerubah(null);
+        pernahTersambung = true;
+      });
+  });
+
+  return () => {
+    if (berhenti) return;
+    berhenti = true;
+    if (saluran) penutupan = k.removeChannel(saluran);
+  };
+}
+
+// Masuk dan keluar.
+
+async function sesiSekarang() {
+  const { data, error } = await klien().auth.getSession();
+  // Galat lain berarti sesinya sudah tidak berlaku dan sudah dibuang oleh supabase-js.
+  if (error && kodeGalat(error) === 'LAYANAN_MATI') throw new GalatLapang('LAYANAN_MATI', error);
+  return data.session;
+}
+
+const masukAnonim = () => ambil<unknown>(klien().auth.signInAnonymously());
+
+export async function masuk(email: string, sandi: string): Promise<void> {
+  await ambil(klien().auth.signInWithPassword({ email, password: sandi }));
+}
+
+/** Memakai sesi yang ada; bila tidak ada, masuk sebagai pengunjung anonim. */
+export async function masukDemo(): Promise<void> {
+  if (!(await sesiSekarang())) await masukAnonim();
+}
+
+export async function keluar(): Promise<void> {
+  // Sesi di perangkat ini selalu terhapus, jadi galat saat memberi tahu server tidak penting.
+  await klien().auth.signOut({ scope: 'local' });
+}
+
+// Untuk pemilik.
+
+/** Mengembalikan kode GOR. Sesi anonim yang penggunanya sudah dihapus server diganti sekali dengan yang baru. */
+export async function buatDemo(): Promise<string> {
+  try {
+    return await panggil<string>('buat_demo');
+  } catch (galat) {
+    const sesi = await sesiSekarang();
+    if (sesi) {
+      const penggunaHilang = galat instanceof GalatLapang && ['BUKAN_PEMILIK', 'user_not_found', 'session_not_found'].includes(galat.kode);
+      if (!sesi.user.is_anonymous || !penggunaHilang) throw galat;
+      await keluar();
+    } else if (!(galat instanceof GalatLapang) || galat.kode !== '42501') {
+      throw galat; // 42501 = dipanggil tanpa sesi
+    }
+    await masukAnonim();
+    return panggil<string>('buat_demo');
+  }
+}
+
+export const pesanTelepon = (isi: IsiPesanan) => panggil<Pesanan>('pesan_telepon', isiPesanan(isi));
+export const ubahPesanan = (id: string, aksi: AksiPesanan) => panggil<void>('ubah_pesanan', { p_id: id, p_aksi: aksi });
+export const ringkasan = (senin: string) => panggil<Ringkasan>('ringkasan', { p_senin: senin });
+
+/** GOR milik pengguna yang masuk, juga yang sudah kedaluwarsa tetapi belum dihapus; null bila tidak ada. */
+export async function gorSaya(): Promise<Gor | null> {
+  const gor = await ambil<(Omit<Gor, 'libur'> & { libur: { tanggal: string }[] }) | null>(
+    klien()
+      .from('gor')
+      .select(
+        'id, kode, nama, jam_buka, jam_tutup, ramai_mulai, ramai_selesai, kedaluwarsa, ' +
+          'lapangan(id, nama, urutan, harga_biasa, harga_ramai, aktif), libur(tanggal)',
+      )
+      .order('urutan', { referencedTable: 'lapangan' })
+      .order('tanggal', { referencedTable: 'libur' })
+      .maybeSingle(),
+  );
+  return gor && { ...gor, libur: gor.libur.map((l) => l.tanggal) };
+}
+
+async function idGorSaya() {
+  const gor = await ambil<{ id: string } | null>(klien().from('gor').select('id').maybeSingle());
+  if (!gor) throw new GalatLapang('BUKAN_PEMILIK');
+  return gor.id;
+}
+
+// RLS menyembunyikan baris milik orang lain tanpa galat, jadi hasil kosong berarti ditolak.
+async function perbarui(tabel: 'gor' | 'lapangan', id: string, isi: object) {
+  const baris = await ambil<unknown[]>(klien().from(tabel).update(isi).eq('id', id).select('id'));
+  if (!baris.length) throw new GalatLapang('BUKAN_PEMILIK');
+}
+
+export const simpanGor = async (isi: Partial<IsiGor>) => perbarui('gor', await idGorSaya(), isi);
+export const simpanLapangan = (id: string, isi: Partial<IsiLapangan>) => perbarui('lapangan', id, isi);
+
+export async function aturLibur(tanggal: string, libur: boolean): Promise<void> {
+  const baris = { gor_id: await idGorSaya(), tanggal };
+  const tabel = klien().from('libur');
+  await ambil(libur ? tabel.upsert(baris, { ignoreDuplicates: true }) : tabel.delete().match(baris));
+}
+
+export const pesananHari = async (tanggal: string) =>
+  ambil<PesananHari[]>(
+    klien()
+      .from('pesanan')
+      .select('id, kode, lapangan_id, jam_mulai, jam_selesai, nama, wa, total, asal, status, lunas')
+      .eq('tanggal', tanggal)
+      .order('jam_mulai'),
+  );
