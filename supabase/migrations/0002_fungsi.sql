@@ -284,18 +284,24 @@ $$;
 
 create function public.ubah_pesanan(p_id uuid, p_aksi text) returns void
 language plpgsql security definer set search_path = '' as $$
+declare
+  g public.gor;
 begin
   if (p_aksi in ('batal', 'lunas', 'belum_lunas')) is not true then
     raise exception 'AKSI_TIDAK_SAH';
   end if;
-  update public.pesanan p set
-    status = case when p_aksi = 'batal' then 'batal' else p.status end,
-    lunas = case p_aksi when 'lunas' then true when 'belum_lunas' then false else p.lunas end
-  from public.gor g
-  where p.id = p_id and g.id = p.gor_id and g.pemilik = auth.uid();
+  select * into g from public.gor
+  where pemilik = auth.uid() and id = (select gor_id from public.pesanan where id = p_id);
   if not found then
     raise exception 'BUKAN_PEMILIK';
   end if;
+  if g.kedaluwarsa <= now() then
+    raise exception 'GOR_TIDAK_ADA';
+  end if;
+  update public.pesanan set
+    status = case when p_aksi = 'batal' then 'batal' else status end,
+    lunas = case p_aksi when 'lunas' then true when 'belum_lunas' then false else lunas end
+  where id = p_id;
 end
 $$;
 
@@ -307,6 +313,9 @@ begin
   select * into g from public.gor where pemilik = auth.uid();
   if not found then
     raise exception 'BUKAN_PEMILIK';
+  end if;
+  if g.kedaluwarsa <= now() then
+    raise exception 'GOR_TIDAK_ADA';
   end if;
   if extract(isodow from p_senin) is distinct from 1 then
     raise exception 'TANGGAL_TIDAK_SAH';
@@ -323,21 +332,34 @@ begin
       'per_jam', (
         select json_agg(json_build_object(
           'jam', jam, 'terpesan', (select count(*) from minggu where jam >= jam_mulai and jam < jam_selesai)) order by jam)
-        from generate_series(g.jam_buka, g.jam_tutup - 1) jam))
+        -- Pesanan lama bisa berada di luar jam buka yang baru.
+        from generate_series(
+          least(g.jam_buka, (select min(jam_mulai) from minggu)),
+          greatest(g.jam_tutup, (select max(jam_selesai) from minggu)) - 1) jam))
   );
 end
 $$;
 
 -- Hanya untuk cron. Pengguna yang GOR-nya masih berlaku dibiarkan sampai GOR itu habis.
 create function public.hapus_demo() returns int
-language sql set search_path = '' as $$
-  with terhapus as (
-    delete from auth.users u
-    where u.is_anonymous and u.created_at < now() - interval '24 hours'
-      and not exists (select from public.gor g where g.pemilik = u.id and (g.kedaluwarsa is null or g.kedaluwarsa > now()))
-    returning 1
-  )
-  select count(*)::int from terhapus
+language plpgsql set search_path = '' as $$
+declare
+  calon uuid[];
+  jumlah int;
+begin
+  -- Kunci dulu, baru periksa GOR-nya di perintah terpisah: buat_demo mengunci pengguna yang sama,
+  -- jadi GOR yang baru saja dibuat ulang pasti terlihat di sini.
+  select array_agg(id) into calon from (
+    select id from auth.users
+    where is_anonymous and created_at < now() - interval '24 hours'
+    for update skip locked
+  ) u;
+  delete from auth.users u
+  where u.id = any (calon)
+    and not exists (select from public.gor g where g.pemilik = u.id and (g.kedaluwarsa is null or g.kedaluwarsa > now()));
+  get diagnostics jumlah = row_count;
+  return jumlah;
+end
 $$;
 
 -- Supabase membuka fungsi baru untuk semua peran; tutup semuanya, lalu buka seperlunya.

@@ -163,6 +163,20 @@ test('jadwal memuat harga dan keadaan tiap jam', async () => {
   assert.ok(lapangan[1].jam.every((j) => j.keadaan === 'kosong'));
 });
 
+test('jam terisi hanya di tanggalnya dan kosong lagi setelah batal', async () => {
+  const gor = await buatGor();
+  const p_token = randomUUID();
+  await pesan(gor, { p_token });
+  const keadaan = async (n) => {
+    const { lapangan } = await anon.rpc('jadwal', { p_kode: gor.kode, p_tanggal: hari(n) });
+    return lapangan[0].jam.find((j) => j.jam === 19).keadaan;
+  };
+  assert.equal(await keadaan(1), 'terisi');
+  assert.equal(await keadaan(2), 'kosong');
+  await anon.rpc('batalkan_pesanan', { p_token });
+  assert.equal(await keadaan(1), 'kosong');
+});
+
 test('hari libur menolak pesanan baru tanpa menghapus yang lama', async () => {
   const gor = await buatGor();
   await pesan(gor);
@@ -207,6 +221,15 @@ test('GOR kedaluwarsa tidak bisa dibuka atau dipesan', async () => {
   await ditolak(pesan(gor), 'GOR_TIDAK_ADA');
   await ditolak(telepon(gor), 'GOR_TIDAK_ADA');
   await ditolak(anon.rpc('jadwal', { p_kode: 'tidakada', p_tanggal: hari(1) }), 'GOR_TIDAK_ADA');
+});
+
+test('pemilik tidak bisa mengelola GOR yang kedaluwarsa', async () => {
+  const [gor, lain] = [await buatGor({ kedaluwarsa: new Date(Date.now() - 1000) }), await buatGor()];
+  const { id } = await sisipkan(gor);
+  await ditolak(gor.pemilik.rpc('ringkasan', { p_senin: senin(hariIni()) }), 'GOR_TIDAK_ADA');
+  await ditolak(gor.pemilik.rpc('ubah_pesanan', { p_id: id, p_aksi: 'batal' }), 'GOR_TIDAK_ADA');
+  await ditolak(lain.pemilik.rpc('ubah_pesanan', { p_id: id, p_aksi: 'batal' }), 'BUKAN_PEMILIK');
+  assert.equal((await barisPesanan(gor))[0].status, 'aktif');
 });
 
 test('GOR contoh menerima paling banyak 200 pesanan', async () => {
@@ -310,6 +333,18 @@ test('ringkasan menghitung pendapatan dari yang lunas dan aktif saja', async () 
   assert.equal((await (await buatGor()).pemilik.rpc('ringkasan', { p_senin })).pendapatan, 0);
   await ditolak(gor.pemilik.rpc('ringkasan', { p_senin: tambahHari(p_senin, 1) }), 'TANGGAL_TIDAK_SAH');
   await ditolak(db.sebagai('authenticated', await db.penggunaBaru()).rpc('ringkasan', { p_senin }), 'BUKAN_PEMILIK');
+});
+
+test('ringkasan tetap memuat pesanan di luar jam buka yang baru', async () => {
+  const gor = await buatGor();
+  const p_senin = senin(hariIni());
+  await sisipkan(gor, { tanggal: p_senin, mulai: 8, selesai: 9 });
+  await sisipkan(gor, { tanggal: p_senin, mulai: 21, selesai: 23 });
+  await gor.pemilik.sql('update public.gor set jam_buka = 10, jam_tutup = 20');
+  const { jumlah, per_jam } = await gor.pemilik.rpc('ringkasan', { p_senin });
+  assert.equal(jumlah, 2);
+  assert.deepEqual(per_jam.map((x) => x.jam), Array.from({ length: 15 }, (_, i) => i + 8));
+  assert.deepEqual(per_jam.filter((x) => x.terpesan).map((x) => x.jam), [8, 21, 22]);
 });
 
 test('buat_demo membuat satu GOR berisi contoh', async () => {
