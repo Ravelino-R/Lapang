@@ -178,6 +178,10 @@ const pilihanJam = (dari: number, sampai: number) => Array.from({ length: sampai
   <Habis tujuan="pemilik/">
     <button type="button" class="kecil" id="habis-keluar">Keluar</button>
   </Habis>
+  <section class="tutup" id="pergi" data-tampilan aria-busy="true" hidden>
+    <h1 tabindex="-1">Sedang keluar…</h1>
+    <p>Anda akan kembali ke beranda.</p>
+  </section>
   <Istirahat />
   <template id="contoh-lapangan">
     <fieldset>

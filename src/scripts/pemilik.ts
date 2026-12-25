@@ -29,7 +29,8 @@ function putus(teks: string) {
   for (const p of document.querySelectorAll<HTMLElement>('[data-putus]')) {
     const tombol = p.querySelector('button')!;
     if (!teks && document.activeElement === tombol) el('nama-gor').focus({ preventScroll: true });
-    p.querySelector('p')!.textContent = teks;
+    const kabar = p.querySelector('p')!;
+    if (kabar.textContent !== teks) kabar.textContent = teks; // teks yang sama jangan dibacakan ulang
     tombol.hidden = !teks;
   }
 }
@@ -70,9 +71,9 @@ function tolak(galat: unknown) {
 
 function gambarSisa() {
   if (!gor || selesai) return;
+  // Hanya tulisan: jam perangkat bisa salah, jadi yang mengakhiri demo adalah server (GOR_TIDAK_ADA dari jadwal()).
   const sisa = sisaDemo(gor.kedaluwarsa);
   el('sisa').textContent = sisa ? `Sisa demo ${sisa}` : '';
-  if (sisa === '') akhiri();
 }
 
 const tautanPemesan = () => new URL(`${url('gor/')}#${gor!.kode}`, location.href).href;
@@ -93,7 +94,6 @@ const muat: Induk['muat'] = async () => {
     if (usang()) return;
     if (!baru) return tanpaGor();
     if (gor && baru.kode !== gor.kode) return location.reload(); // demo baru dibuat di tab lain
-    if (sisaDemo(baru.kedaluwarsa) === '') return akhiri();
     if (!gor) {
       gor = baru;
       try {
@@ -154,10 +154,11 @@ async function mulai() {
 async function keluarSekarang() {
   selesai = true;
   berhentiPantau();
-  for (const t of [el('keluar'), el('habis-keluar')]) {
-    t.textContent = 'Keluar…';
-    t.setAttribute('aria-disabled', 'true');
-  }
+  // Nama dan nomor pemesan jangan tertinggal di layar selama menunggu server.
+  for (const id of ['keluar', 'keluar-yakin']) el(id).hidden = true;
+  el('sisa').textContent = '';
+  document.title = 'Keluar | Lapang';
+  tampilkan('pergi');
   // Sesi di perangkat ini terhapus lebih dulu, jadi tetap keluar walau server tidak menjawab.
   await keluar().catch(() => {});
   location.replace(url());

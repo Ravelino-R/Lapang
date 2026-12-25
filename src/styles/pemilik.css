@@ -38,8 +38,10 @@ select { width: 100%; min-height: 3rem; padding: 0 .5rem; border: 2px solid; bor
 .pemilik .tanggal { padding-bottom: .5rem; }
 .tanggal .kini { font-size: .8125rem; line-height: 1.27; font-weight: 700; color: inherit; }
 .loncat { display: flex; align-items: center; gap: .75rem; padding: 0 1rem .75rem; color: var(--redup); }
-.loncat input { width: auto; min-height: 2.75rem; border-color: transparent; background: var(--lantai-tua); }
+.loncat input { width: auto; min-height: 2.75rem; border-color: #6d857e; }
 .pemilik .jadwal { --sempit: 5.75rem; --baris: 3.375rem; }
+/* Tinggi baris tetap --baris ditambah garisnya, juga bila semua lapangan di baris itu terisi. */
+.pemilik .petak { box-sizing: content-box; min-height: var(--baris); }
 .pemilik .petak > .sr { position: absolute; width: 1px; height: 1px; min-height: 0; }
 /* Pesanan memanjang dari jam pertamanya sampai selesai; warna di bawahnya tetap mengikuti jam biasa atau ramai. */
 .dipesan { background: linear-gradient(var(--isi) 0 0) content-box, var(--mat); }

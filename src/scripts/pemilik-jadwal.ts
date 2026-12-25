@@ -1,26 +1,26 @@
 import { jadwal, pesananHari, pesanTelepon, ubahPesanan, type AksiPesanan, type Gor, type Jadwal, type PesananHari } from '../lib/api';
-import { cariTelepon, hitungHari, papanHari, type Ragu } from '../lib/hari.mjs';
-import { alasanLepas, tandaPesanan, totalPilihan } from '../lib/jadwal.mjs';
+import { hitungHari, papanHari } from '../lib/hari.mjs';
+import { alasanLepas, bertumpuk, tandaPesanan, totalPilihan } from '../lib/jadwal.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
+import { cocokkan, setelahTercatat, tambahRagu, tandaIsi, type Tertunda } from '../lib/ragu.mjs';
 import { jam, namaSah, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
 import { hariIni, labelTanggal, senin, tambahHari } from '../lib/waktu.mjs';
 import type { Induk } from './pemilik';
 import { gambarPapan, saatPapanDiketuk, tombolPetak } from './pemilik-papan';
-import { el, tandai, tanyakan, ukurPanel } from './tampilan';
+import { el, tandai, tanyakan, terlihat, ukurPanel } from './tampilan';
 import { gambarDeret } from './tanggal';
 
-/** `jadwal` null untuk tanggal yang sudah lewat. */
-type Hari = { tanggal: string; gor: Gor; jadwal: Jadwal | null; pesanan: PesananHari[]; ragu: Ragu | null; masuk?: PesananHari };
+type PerTanggal = Record<string, PesananHari[]>;
+/** `jadwal` null untuk tanggal yang sudah lewat. `perTanggal` juga berisi tanggal pesanan yang balasannya hilang. */
+type Hari = { tanggal: string; gor: Gor; jadwal: Jadwal | null; pesanan: PesananHari[]; perTanggal: PerTanggal };
+type Masuk = ReturnType<typeof cocokkan>['masuk'];
 
 const form = el<HTMLFormElement>('form');
 const nama = el<HTMLInputElement>('nama');
 const wa = el<HTMLInputElement>('wa');
 const loncat = el<HTMLInputElement>('loncat');
 
-const BELUM_MASUK = 'Pesanan tadi belum masuk. Tekan "Catat pesanan" untuk mengirimnya lagi.';
 const BELUM_PASTI = 'Belum pasti pesanan tadi masuk atau tidak. Jangan dicatat ulang dulu. Halaman ini memeriksa lagi begitu tersambung.';
-
-const tandaIsi = (isi: Ragu['isi']) => tandaPesanan(isi.tanggal, { ...isi, lapanganId: isi.lapangan });
 
 export function pasangJadwal(induk: Induk) {
   let kini = hariIni();
@@ -28,15 +28,14 @@ export function pasangJadwal(induk: Induk) {
   let data: Hari | null = null; // bisa milik tanggal sebelumnya selama tanggal baru dimuat
   let pilihan: Pilihan | null = null;
   let terbuka: string | null = null; // id pesanan yang rinciannya tampil
-  let ragu: Ragu | null = null; // pesanan telepon yang balasannya hilang: bisa jadi sudah tercatat
-  let raguDicek = false;
-  let raguDiganti = false; // sesudahnya pesanan untuk jam lain sudah tercatat
+  let ragu: Tertunda[] = [];
   let mengirim = false;
   let gagal = false; // tanggal yang dipilih belum bisa dimuat
 
   const kabar = (teks: string) => (el('kabar').textContent = teks);
   /** Peringatan jangan mencatat ulang tetap tampil sampai pesanannya diperiksa. */
-  const hapusKabar = () => kabar(ragu && !raguDicek ? BELUM_PASTI : '');
+  const hapusKabar = () => kabar(belumDicek().length ? BELUM_PASTI : '');
+  const belumDicek = () => ragu.filter((r) => !r.dicek);
   const pesananTerbuka = () => data?.pesanan.find((p) => p.id === terbuka);
   const ukur = ukurPanel(el('panel'));
 
@@ -45,7 +44,8 @@ export function pasangJadwal(induk: Induk) {
     const semua: string[] = [];
     for (let t = awal; t <= tambahHari(kini, 13); t = tambahHari(t, 1)) semua.push(t);
     gambarDeret(el('tanggal'), semua, hari, true);
-    loncat.max = semua.at(-1)!;
+    const batas = semua.at(-1)!;
+    if (loncat.max !== batas) loncat.max = batas; // menulisnya ulang memutus angka yang sedang diketik
     if (document.activeElement !== loncat) loncat.value = hari;
   }
 
@@ -103,7 +103,7 @@ export function pasangJadwal(induk: Induk) {
       ].filter(Boolean).join(' ');
       el('r-total').textContent = '';
     }
-    el('kirim').textContent = mengirim ? 'Mengirim…' : ragu && !raguDicek ? 'Periksa pesanan' : 'Catat pesanan';
+    el('kirim').textContent = mengirim ? 'Mengirim…' : belumDicek().length ? 'Periksa pesanan' : 'Catat pesanan';
   }
 
   function gambar() {
@@ -123,7 +123,7 @@ export function pasangJadwal(induk: Induk) {
     loncat.disabled = mengirim;
     ukur();
     // Hanya fokus yang hilang karena isinya disembunyikan yang dipindah.
-    if (fokus && fokus !== document.body && el('panel').contains(fokus) && !fokus.checkVisibility()) el('kabar').focus({ preventScroll: true });
+    if (fokus && fokus !== document.body && el('panel').contains(fokus) && !terlihat(fokus)) el('kabar').focus({ preventScroll: true });
   }
 
   function pindahHari(tanggal: string, sebab = '') {
@@ -138,23 +138,40 @@ export function pasangJadwal(induk: Induk) {
     gambar();
   }
 
-  /** Pesanan yang balasannya hilang ternyata tercatat. */
-  function kabarkanMasuk(p: PesananHari, { isi }: Ragu) {
-    ragu = null;
-    if (pilihan && tandaPesanan(hari, pilihan) === tandaIsi(isi)) pilihan = null;
-    if (nama.value === isi.nama) nama.value = wa.value = '';
-    if (!pilihan && isi.tanggal === hari && data?.pesanan.some((x) => x.id === p.id)) terbuka = p.id;
-    const lapangan = data?.gor.lapangan.find((l) => l.id === p.lapangan_id)?.nama ?? '';
-    kabar(`Pesanan ${p.nama}, ${lapangan} ${labelTanggal(isi.tanggal)} ${jam(isi.mulai)}–${jam(isi.selesai)}, ternyata sudah masuk. ${raguDiganti ? 'Batalkan bila tidak jadi dipakai.' : 'Tidak perlu dicatat lagi.'}`);
+  const sebutan = ({ isi }: Tertunda) =>
+    `${isi.nama.trim()}, ${data?.gor.lapangan.find((l) => l.id === isi.lapangan)?.nama ?? ''} ${labelTanggal(isi.tanggal)} ${jam(isi.mulai)}–${jam(isi.selesai)}`;
+  const dipilih = (isi: Tertunda['isi']) => !!pilihan && tandaPesanan(hari, pilihan) === tandaIsi(isi);
+
+  const teksMasuk = (masuk: Masuk) =>
+    masuk.map(({ ragu: r }) => `Pesanan ${sebutan(r)}, ternyata sudah masuk. ${r.diganti ? 'Batalkan bila tidak jadi dipakai.' : 'Tidak perlu dicatat lagi.'}`);
+
+  const teksBelumMasuk = (belum: Tertunda[]) =>
+    belum.map((r) => `Pesanan ${sebutan(r)}, belum masuk. ${dipilih(r.isi) ? 'Tekan "Catat pesanan" untuk mengirimnya lagi.' : 'Pilih lagi jamnya bila ingin mencatatnya.'}`);
+
+  /** Mencari pesanan yang balasannya hilang di daftar terbaru. `belum` hanya yang baru kali ini diperiksa. */
+  function selesaikanRagu(perTanggal: PerTanggal) {
+    const baruDicek = new Set(belumDicek().map((r) => r.isi));
+    const { masuk, sisa } = cocokkan(ragu, perTanggal);
+    ragu = sisa;
+    for (const { pesanan, ragu: { isi } } of masuk) {
+      if (dipilih(isi)) pilihan = null;
+      if (!pilihan && nama.value === isi.nama) nama.value = wa.value = ''; // bila masih ada pilihan, namanya sedang dipakai
+      if (!pilihan && !terbuka && isi.tanggal === hari) terbuka = pesanan.id;
+    }
+    return { masuk, belum: sisa.filter((r) => r.dicek && baruDicek.has(r.isi)) };
+  }
+
+  /** Daftar pesanan untuk semua tanggal yang masih diragukan. */
+  async function muatRagu(ada: PerTanggal = {}) {
+    const tanggal = [...new Set(ragu.map((r) => r.isi.tanggal))].filter((t) => !(t in ada));
+    return { ...ada, ...Object.fromEntries(await Promise.all(tanggal.map(async (t) => [t, await pesananHari(t)] as const))) };
   }
 
   async function ambil(gor: Gor): Promise<Hari> {
     const tanggal = hari;
     // Untuk tanggal lama pun jadwal hari ini diminta, karena hanya server yang tahu pasti demonya masih berlaku.
     const [j, pesanan] = await Promise.all([jadwal(gor.kode, tanggal < kini ? kini : tanggal), pesananHari(tanggal)]);
-    const r = ragu;
-    const masuk = r ? cariTelepon(r.isi.tanggal === tanggal ? pesanan : await pesananHari(r.isi.tanggal), r) : undefined;
-    return { tanggal, gor, jadwal: j.tanggal === tanggal ? j : null, pesanan, ragu: r, masuk };
+    return { tanggal, gor, jadwal: j.tanggal === tanggal ? j : null, pesanan, perTanggal: await muatRagu({ [tanggal]: pesanan }) };
   }
 
   /** false bila datanya sudah tidak cocok dengan layar dan harus dilewatkan. */
@@ -165,22 +182,19 @@ export function pasangJadwal(induk: Induk) {
     data = baru;
     gagal = false;
 
-    if (ragu && baru.ragu === ragu) {
-      if (baru.masuk) kabarkanMasuk(baru.masuk, ragu);
-      else if (!raguDicek) {
-        raguDicek = true;
-        kabar(BELUM_MASUK);
-      }
-    }
+    // Pengiriman menggugurkan pemuatan yang dimulai sebelumnya, jadi daftar ini pasti lebih baru dari semua isi `ragu`.
+    const { masuk, belum } = selesaikanRagu(baru.perTanggal);
     const p = pesananTerbuka();
-    if (lama && p && (lama.status !== p.status || lama.lunas !== p.lunas)) {
-      kabar(p.status === 'batal' ? `Pesanan ${p.nama} sudah dibatalkan.` : `Pesanan ${p.nama} sekarang ${p.lunas ? 'lunas' : 'belum lunas'}.`);
-    }
+    const berubah = lama && p && lama.id === p.id && (lama.status !== p.status || lama.lunas !== p.lunas);
     const alasan = pilihan && (baru.jadwal ? alasanLepas(baru.jadwal, pilihan) : 'JAM_LEWAT');
-    if (alasan) {
-      pilihan = null;
-      kabar(`${pesanGalat(alasan)}${nama.value ? ' Nama dan nomornya masih tersimpan di formulir.' : ''}`);
-    }
+    if (alasan) pilihan = null;
+    const berita = [
+      ...teksMasuk(masuk),
+      ...teksBelumMasuk(belum),
+      berubah ? (p.status === 'batal' ? `Pesanan ${p.nama} sudah dibatalkan.` : `Pesanan ${p.nama} sekarang ${p.lunas ? 'lunas' : 'belum lunas'}.`) : '',
+      alasan ? `${pesanGalat(alasan)}${nama.value ? ' Nama dan nomornya masih tersimpan di formulir.' : ''}` : '',
+    ].filter(Boolean);
+    if (berita.length) kabar(berita.join(' '));
     gambar();
     if (pertama) requestAnimationFrame(tampakkanTanggal);
     return true;
@@ -204,17 +218,10 @@ export function pasangJadwal(induk: Induk) {
     return !salah;
   }
 
-  /** Mencari pesanan yang balasannya hilang. true bila ternyata sudah masuk. */
   async function periksaRagu() {
-    if (!ragu) return false;
-    const { tanggal } = ragu.isi;
-    const semua = await pesananHari(tanggal);
-    const masuk = cariTelepon(semua, ragu);
-    raguDicek = true;
-    if (!masuk) return false;
-    if (data?.tanggal === tanggal) data = { ...data, pesanan: semua };
-    kabarkanMasuk(masuk, ragu);
-    return true;
+    const perTanggal = await muatRagu();
+    if (data && data.tanggal in perTanggal) data = { ...data, pesanan: perTanggal[data.tanggal] };
+    return selesaikanRagu(perTanggal);
   }
 
   function mulaiKirim() {
@@ -233,12 +240,13 @@ export function pasangJadwal(induk: Induk) {
   }
 
   /** Galat saat mengirim yang bisa diperbaiki pemilik. */
-  function gagalKirim(kode: string) {
+  function gagalKirim(kode: string, awalan: string[]) {
     if (kode === 'NAMA_TIDAK_SAH' || kode === 'WA_TIDAK_SAH') {
       const isian = kode === 'NAMA_TIDAK_SAH' ? nama : wa;
       tandai(isian, pesanGalat(kode));
+      kabar(awalan.join(' '));
       isian.focus();
-    } else kabar(pesanGalat(kode === 'JAM_TIDAK_SAH' ? 'JAM_HILANG' : kode));
+    } else kabar([...awalan, pesanGalat(kode === 'JAM_TIDAK_SAH' ? 'JAM_HILANG' : kode)].join(' '));
     if (['JAM_TERISI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR'].includes(kode)) pilihan = null;
   }
 
@@ -249,19 +257,20 @@ export function pasangJadwal(induk: Induk) {
     if (!isianSah()) return;
     const isi = { lapangan: pilihan.lapanganId, tanggal: hari, mulai: pilihan.mulai, selesai: pilihan.selesai, nama: nama.value, wa: wa.value };
     const dikenal = new Set(data.pesanan.map((p) => p.id));
-    const sudahDicek = raguDicek;
     let terkirim = false;
-    mulaiKirim();
     try {
-      if (ragu) {
-        if (await periksaRagu()) return;
-        if (!sudahDicek) return kabar(BELUM_MASUK);
+      mulaiKirim();
+      if (ragu.length) {
+        const { masuk, belum } = await periksaRagu();
+        if (masuk.length || belum.length) {
+          const tertahan = pilihan && !belum.some((r) => dipilih(r.isi)) ? ['Pilihan yang sekarang belum dicatat.'] : [];
+          return kabar([...teksMasuk(masuk), ...teksBelumMasuk(belum), ...tertahan].join(' '));
+        }
       }
       terkirim = true;
       const p = await pesanTelepon(isi);
       // Pengiriman lama untuk jam lain masih bisa tiba terlambat, jadi tetap diingat.
-      if (ragu && tandaIsi(ragu.isi) === tandaIsi(isi)) ragu = null;
-      raguDiganti = !!ragu;
+      ragu = setelahTercatat(ragu, isi);
       pilihan = null;
       nama.value = wa.value = '';
       kabar(`Pesanan ${p.nama} tercatat, ${labelTanggal(p.tanggal)} ${jam(p.mulai)}–${jam(p.selesai)}, ${rupiah(p.total)}. Kode ${p.kode}.`);
@@ -270,14 +279,18 @@ export function pasangJadwal(induk: Induk) {
       if (!kode) return;
       if (kode === 'LAYANAN_MATI') {
         if (terkirim) {
-          ragu = { isi, dikenal };
-          raguDicek = raguDiganti = false;
+          ragu = tambahRagu(ragu, { isi, dikenal });
           kabar('Belum ada balasan. Memeriksa apakah pesanannya masuk…');
           await putuskanRagu();
         } else kabar(BELUM_PASTI);
-      } else if (kode === 'JAM_TERISI' && ragu && (await periksaRagu().catch(() => false))) {
-        // yang mengisi jam itu ternyata pengiriman sebelumnya
-      } else gagalKirim(kode);
+      } else {
+        const masuk = kode === 'JAM_TERISI' && ragu.length ? await periksaRagu().then((h) => h.masuk, () => []) : [];
+        // Bisa jadi yang mengisi jam itu pengiriman sebelumnya, bukan orang lain.
+        if (masuk.some((m) => bertumpuk(tandaIsi(m.ragu.isi), tandaIsi(isi)))) {
+          pilihan = null;
+          kabar(teksMasuk(masuk).join(' '));
+        } else gagalKirim(kode, teksMasuk(masuk));
+      }
     } finally {
       selesaiKirim();
     }
@@ -286,7 +299,8 @@ export function pasangJadwal(induk: Induk) {
   async function putuskanRagu() {
     el('kirim').textContent = 'Memeriksa…';
     try {
-      if (!(await periksaRagu())) kabar(BELUM_MASUK);
+      const { masuk, belum } = await periksaRagu();
+      kabar([...teksMasuk(masuk), ...teksBelumMasuk(belum)].join(' '));
     } catch (galat) {
       if (induk.tolak(galat)) kabar(BELUM_PASTI);
     }
@@ -295,12 +309,12 @@ export function pasangJadwal(induk: Induk) {
   async function ubah(aksi: AksiPesanan, tombol: HTMLElement) {
     const p = pesananTerbuka();
     if (!p || mengirim) return;
-    mengirim = true;
-    kabar('');
-    gambar();
-    tombol.textContent = 'Menyimpan…';
-    tombol.setAttribute('aria-disabled', 'true');
     try {
+      mengirim = true;
+      kabar('');
+      gambar();
+      tombol.textContent = 'Menyimpan…';
+      tombol.setAttribute('aria-disabled', 'true');
       await ubahPesanan(p.id, aksi);
       if (aksi === 'batal') {
         p.status = 'batal';
@@ -360,13 +374,27 @@ export function pasangJadwal(induk: Induk) {
     const { tanggal } = (e.target as HTMLElement).closest('button')?.dataset ?? {};
     if (tanggal) pilihTanggal(tanggal);
   });
+  let kabarLoncat = '';
+  function hapusKabarLoncat() {
+    if (kabarLoncat && el('kabar').textContent === kabarLoncat) hapusKabar();
+    kabarLoncat = '';
+  }
   loncat.addEventListener('change', () => {
-    if (!loncat.value) return;
-    if (!loncat.validity.valid) return kabar(`Pilih tanggal sampai ${labelTanggal(loncat.max)}.`);
+    hapusKabarLoncat();
+    if (!loncat.value || +loncat.value.slice(0, 4) < 1000) return; // tahunnya masih diketik
+    const { rangeUnderflow, rangeOverflow } = loncat.validity;
+    if (rangeUnderflow || rangeOverflow) {
+      const batas = rangeUnderflow ? loncat.min : loncat.max;
+      kabarLoncat = `Pilih tanggal ${rangeUnderflow ? 'mulai' : 'sampai'} ${labelTanggal(batas)} ${batas.slice(0, 4)}.`;
+      return kabar(kabarLoncat);
+    }
     pilihTanggal(loncat.value);
     tampakkanTanggal();
   });
-  loncat.addEventListener('blur', () => (loncat.value = hari));
+  loncat.addEventListener('blur', () => {
+    loncat.value = hari;
+    hapusKabarLoncat();
+  });
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     kirim();

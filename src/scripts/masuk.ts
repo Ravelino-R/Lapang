@@ -1,6 +1,6 @@
-import { GalatLapang, gorSaya, masuk, sesiMasuk } from '../lib/api';
+import { GalatLapang, gorSaya, jadwal, masuk, sesiMasuk } from '../lib/api';
 import { pesanGalat } from '../lib/teks.mjs';
-import { sisaDemo } from '../lib/waktu.mjs';
+import { hariIni } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali, pasangTombolDemo } from './demo';
 import { el, tampilkan, tandai } from './tampilan';
@@ -25,7 +25,8 @@ async function periksaSesi() {
     const gor = await gorSaya();
     if (!gor || mengirim) return;
     if (!sesi.anonim) return kePemilik();
-    el('demo-jalan').hidden = !sisaDemo(gor.kedaluwarsa);
+    const habis = await jadwal(gor.kode, hariIni()).then(() => false, (g) => g.kode === 'GOR_TIDAK_ADA');
+    el('demo-jalan').hidden = habis;
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat; // selain itu formulirnya tetap bisa dipakai
   }

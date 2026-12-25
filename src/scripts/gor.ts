@@ -6,7 +6,7 @@ import { hariIni, labelTanggal, tambahHari } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali, pasangTombolDemo } from './demo';
 import { gambarJadwal, saatJadwalDiketuk } from './jadwal';
-import { buat, el, tampilkan, tampilkanMati, tandai, ukurPanel } from './tampilan';
+import { buat, el, tampilkan, tampilkanMati, tandai, terlihat, ukurPanel } from './tampilan';
 import { gambarDeret } from './tanggal';
 
 const kode = location.hash.slice(1);
@@ -72,7 +72,7 @@ function lepas(alasan: string) {
   kabar(alasan);
   gambar();
   const fokus = document.activeElement as HTMLElement | null;
-  if (!fokus || fokus === document.body || !fokus.checkVisibility()) el('kabar').focus({ preventScroll: true });
+  if (!fokus || fokus === document.body || !terlihat(fokus)) el('kabar').focus({ preventScroll: true });
 }
 
 function pindah(token: string) {

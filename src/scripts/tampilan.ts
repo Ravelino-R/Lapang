@@ -9,6 +9,9 @@ export function buat(tag: string, kelas = '', teks = '') {
   return e;
 }
 
+/** checkVisibility() belum ada di Safari sebelum 17.4. */
+export const terlihat = (e: Element) => e.getClientRects().length > 0;
+
 /** Menampilkan satu bagian [data-tampilan] dan menyembunyikan yang lain. */
 export function tampilkan(id: string) {
   const tujuan = el(id);
