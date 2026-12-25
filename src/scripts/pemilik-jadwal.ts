@@ -30,6 +30,7 @@ export function pasangJadwal(induk: Induk) {
   let terbuka: string | null = null; // id pesanan yang rinciannya tampil
   let ragu: Ragu | null = null; // pesanan telepon yang balasannya hilang: bisa jadi sudah tercatat
   let raguDicek = false;
+  let raguDiganti = false; // sesudahnya pesanan untuk jam lain sudah tercatat
   let mengirim = false;
   let gagal = false; // tanggal yang dipilih belum bisa dimuat
 
@@ -143,7 +144,8 @@ export function pasangJadwal(induk: Induk) {
     if (pilihan && tandaPesanan(hari, pilihan) === tandaIsi(isi)) pilihan = null;
     if (nama.value === isi.nama) nama.value = wa.value = '';
     if (!pilihan && isi.tanggal === hari && data?.pesanan.some((x) => x.id === p.id)) terbuka = p.id;
-    kabar(`Pesanan ${p.nama}, ${labelTanggal(isi.tanggal)} ${jam(isi.mulai)}–${jam(isi.selesai)}, ternyata sudah masuk. Tidak perlu dicatat lagi.`);
+    const lapangan = data?.gor.lapangan.find((l) => l.id === p.lapangan_id)?.nama ?? '';
+    kabar(`Pesanan ${p.nama}, ${lapangan} ${labelTanggal(isi.tanggal)} ${jam(isi.mulai)}–${jam(isi.selesai)}, ternyata sudah masuk. ${raguDiganti ? 'Batalkan bila tidak jadi dipakai.' : 'Tidak perlu dicatat lagi.'}`);
   }
 
   async function ambil(gor: Gor): Promise<Hari> {
@@ -259,6 +261,7 @@ export function pasangJadwal(induk: Induk) {
       const p = await pesanTelepon(isi);
       // Pengiriman lama untuk jam lain masih bisa tiba terlambat, jadi tetap diingat.
       if (ragu && tandaIsi(ragu.isi) === tandaIsi(isi)) ragu = null;
+      raguDiganti = !!ragu;
       pilihan = null;
       nama.value = wa.value = '';
       kabar(`Pesanan ${p.nama} tercatat, ${labelTanggal(p.tanggal)} ${jam(p.mulai)}–${jam(p.selesai)}, ${rupiah(p.total)}. Kode ${p.kode}.`);
@@ -268,7 +271,7 @@ export function pasangJadwal(induk: Induk) {
       if (kode === 'LAYANAN_MATI') {
         if (terkirim) {
           ragu = { isi, dikenal };
-          raguDicek = false;
+          raguDicek = raguDiganti = false;
           kabar('Belum ada balasan. Memeriksa apakah pesanannya masuk…');
           await putuskanRagu();
         } else kabar(BELUM_PASTI);
