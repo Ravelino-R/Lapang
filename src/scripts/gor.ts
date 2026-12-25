@@ -1,5 +1,5 @@
 import { GalatLapang, jadwal, lihatPesanan, pantau, pesan, type Jadwal } from '../lib/api';
-import { alasanLepas, kunciPesanan, tandaPesanan, totalPilihan, type Kunci } from '../lib/jadwal.mjs';
+import { alasanLepas, bertumpuk, kunciPesanan, tandaPesanan, totalPilihan, type Kunci } from '../lib/jadwal.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
 import { jam, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
 import { hariIni, labelTanggal, tambahHari } from '../lib/waktu.mjs';
@@ -19,6 +19,7 @@ let data: Jadwal | null = null; // jadwal terakhir yang berhasil dimuat, bisa mi
 let pilihan: Pilihan | null = null;
 let kunci: Kunci | null = null;
 let belumPasti: Kunci | null = null; // terkirim tanpa balasan: bisa jadi sudah tercatat
+let tercatat: Kunci | null = null; // pesanan sendiri yang balasannya hilang, tetapi ternyata masuk
 let mengirim = false;
 let berakhir = false;
 let urutan = 0;
@@ -96,18 +97,20 @@ function pindah(token: string) {
   location.href = `${url('pesanan/')}#${token}`;
 }
 
-async function sudahMasuk({ token }: Kunci) {
+/** null berarti tidak tercatat. */
+async function statusPesanan({ token }: Kunci) {
   try {
-    await lihatPesanan(token);
-    return true;
+    return (await lihatPesanan(token)).status;
   } catch (galat) {
-    if (galat instanceof GalatLapang && galat.kode === 'PESANAN_TIDAK_ADA') return false;
+    if (galat instanceof GalatLapang && galat.kode === 'PESANAN_TIDAK_ADA') return null;
     throw galat;
   }
 }
 
-function kabarkanSudahMasuk({ token }: Kunci) {
+function kabarkanSudahMasuk(pesanan: Kunci, status: string) {
+  const { token } = pesanan;
   belumPasti = null;
+  tercatat = status === 'aktif' ? pesanan : null;
   if (kunci?.token === token) kunci = null; // sudah selesai; jam yang sama nanti berarti pesanan baru
   el('sebelumnya').textContent = 'Pesanan Anda sebelumnya ternyata sudah masuk. ';
   const tautan = buat('a', '', 'Lihat pesanan') as HTMLAnchorElement;
@@ -134,16 +137,21 @@ async function muat() {
     // Jam yang "terisi" bisa jadi pesanan sendiri yang balasannya tidak sampai. Baca belumPasti sesudah jadwal tiba:
     // siaran pesanan itu sering memulai pemuatan ini sebelum pengirimannya gagal.
     const ragu = belumPasti;
-    const masuk = ragu && (await sudahMasuk(ragu));
+    const masuk = ragu && (await statusPesanan(ragu));
+    // Sesudah dibatalkan, jam pesanan sendiri bisa sungguh diambil orang lain.
+    const milik = masuk ? null : tercatat;
+    if (milik && pilihan && alasanLepas(baru, pilihan, milik.tanda) === 'JAM_SENDIRI' && (await statusPesanan(milik)) !== 'aktif') {
+      if (tercatat === milik) tercatat = null;
+    }
     if (usang()) return;
     terpasang = nomor;
     data = baru;
     sambungan('');
     if (masuk && pilihan && tandaPesanan(hari, pilihan) === ragu.tanda) return pindah(ragu.token);
-    const alasan = pilihan && alasanLepas(data, pilihan);
+    if (masuk && ragu === belumPasti) kabarkanSudahMasuk(ragu, masuk);
+    const alasan = pilihan && alasanLepas(data, pilihan, tercatat?.tanda);
     if (alasan) lepas(pesanGalat(alasan));
     else gambar();
-    if (masuk && ragu === belumPasti) kabarkanSudahMasuk(ragu);
     tampilkan('utama');
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
@@ -215,7 +223,7 @@ function isianSah() {
   return !salah;
 }
 
-const TIDAK_BISA_DIPESAN = ['JAM_TERISI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR'];
+const TIDAK_BISA_DIPESAN = ['JAM_TERISI', 'JAM_SENDIRI', 'JAM_LEWAT', 'JAM_TIDAK_SAH', 'TANGGAL_TIDAK_SAH', 'LIBUR'];
 
 function gagalKirim(kodeGalat: string) {
   if (kodeGalat === 'GOR_TIDAK_ADA') return akhiri();
@@ -249,8 +257,9 @@ async function kirim() {
   try {
     // Pesanan lain yang belum pasti diperiksa dulu, supaya tidak menjadi dua pesanan tanpa disadari.
     const lama = belumPasti && belumPasti.tanda !== tanda ? belumPasti : null;
-    if (lama && (await sudahMasuk(lama))) {
-      kabarkanSudahMasuk(lama);
+    const masuk = lama && (await statusPesanan(lama));
+    if (masuk) {
+      kabarkanSudahMasuk(lama, masuk);
       kabar('Pilihan yang sekarang belum dikirim. Tekan "Kirim pesanan" lagi bila tetap ingin memesannya.');
     } else {
       if (lama) belumPasti = null;
@@ -261,6 +270,11 @@ async function kirim() {
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
     kodeGalat = galat.kode;
+    if (kodeGalat === 'JAM_TERISI' && tercatat && bertumpuk(tercatat.tanda, tanda)) {
+      const status = await statusPesanan(tercatat).catch(() => 'aktif');
+      if (status === 'aktif') kodeGalat = 'JAM_SENDIRI';
+      else tercatat = null;
+    }
   }
   mengirim = false;
   el('kirim').textContent = 'Kirim pesanan';

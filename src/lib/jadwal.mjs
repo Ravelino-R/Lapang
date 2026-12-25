@@ -19,13 +19,17 @@ const jamPilihan = (jadwal, { lapanganId, mulai, selesai }) =>
  * Kode untuk pesanGalat() bila pilihan tidak bisa dipesan lagi menurut jadwal terbaru, atau null bila masih bisa.
  * @param {Jadwal} jadwal
  * @param {Pilihan} pilihan
+ * @param {string} [milik] tanda pesanan pemesan sendiri yang sudah tercatat
  */
-export function alasanLepas(jadwal, pilihan) {
+export function alasanLepas(jadwal, pilihan, milik) {
   if (jadwal.libur) return 'LIBUR';
   const jam = jamPilihan(jadwal, pilihan);
   if (jam.length < pilihan.selesai - pilihan.mulai) return 'JAM_HILANG';
   if (jam.some((j) => j.keadaan === 'lewat')) return 'JAM_LEWAT';
-  return jam.some((j) => j.keadaan === 'terisi') ? 'JAM_TERISI' : null;
+  const terisi = jam.filter((j) => j.keadaan === 'terisi');
+  if (!terisi.length) return null;
+  const sendiri = ({ jam: j }) => milik && bertumpuk(milik, tandaPesanan(jadwal.tanggal, { ...pilihan, mulai: j, selesai: j + 1 }));
+  return terisi.every(sendiri) ? 'JAM_SENDIRI' : 'JAM_TERISI';
 }
 
 /** @param {Jadwal} jadwal @param {Pilihan} pilihan */
@@ -33,6 +37,12 @@ export const totalPilihan = (jadwal, pilihan) => jamPilihan(jadwal, pilihan).red
 
 /** @param {string} tanggal @param {Pilihan} pilihan */
 export const tandaPesanan = (tanggal, { lapanganId, mulai, selesai }) => [tanggal, lapanganId, mulai, selesai].join('|');
+
+/** Apakah dua pesanan memakai jam yang sama di lapangan dan tanggal yang sama. @param {string} a @param {string} b */
+export function bertumpuk(a, b) {
+  const [[tanggalA, lapanganA, mulaiA, selesaiA], [tanggalB, lapanganB, mulaiB, selesaiB]] = [a, b].map((t) => t.split('|'));
+  return tanggalA === tanggalB && lapanganA === lapanganB && +mulaiA < +selesaiB && +mulaiB < +selesaiA;
+}
 
 /**
  * Kunci yang sudah ada selama pesanannya sama, supaya percobaan ulang tidak menjadi pesanan kedua.

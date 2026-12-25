@@ -16,6 +16,7 @@ export function rapikanWa(teks) {
 const GALAT = {
   GOR_TIDAK_ADA: 'GOR ini sudah tidak ada. GOR contoh dihapus setelah 24 jam, jadi buat yang baru lewat Coba demo.',
   JAM_TERISI: 'Jam itu baru saja diambil orang lain. Pilih jam lain.',
+  JAM_SENDIRI: 'Jam itu sudah termasuk pesanan Anda sebelumnya. Pilih jam lain.',
   JAM_LEWAT: 'Jam itu sudah mulai. Pilih jam yang lebih nanti.',
   JAM_HILANG: 'Jam itu sudah tidak dibuka di GOR ini. Pilih jam lain.',
   JAM_TIDAK_SAH: 'Pilih 1 sampai 4 jam berurutan di dalam jam buka.',
