@@ -203,7 +203,37 @@ constraint tidak_dobel exclude using gist
 
 ---
 
-### Task 6: Terbit dan masuk portofolio
+### Task 6: Database pembayaran simulasi
+
+**Spec:** `docs/rancangan-pembayaran.md`
+
+**Files:** Create `supabase/migrations/0004_bayar.sql`, `test/bayar.test.mjs`; Modify `src/lib/api.ts`, `src/lib/teks.mjs`, `src/lib/galat.mjs` bila perlu, `docs/siapkan-supabase.md`, `test/bantu-db.mjs`
+
+**Interfaces — Produces:**
+- Kolom `pesanan`: `metode text` ('tempat' | 'online', bawaan 'tempat'), `kode_bayar uuid unique` (null untuk 'tempat'), `batas_bayar timestamptz` (null untuk 'tempat').
+- `pesan(..., p_metode text default 'tempat')`: tepat satu versi fungsi yang tersisa; 'online' di GOR tetap → `BAYAR_ONLINE_TIDAK_ADA`; batas = now() + 15 menit.
+- `lihat_bayar(p_kode uuid)` → `{gor, lapangan, tanggal, mulai, selesai, total, keadaan: 'menunggu'|'lunas'|'habis'|'batal', sisa_detik}` tanpa nama, WA, token, atau kode booking; tidak dikenal → `BAYAR_TIDAK_ADA`.
+- `bayar_simulasi(p_kode uuid)` → bentuk yang sama; idempoten; `BAYAR_HABIS` setelah batas, `BAYAR_BATAL` bila pesanannya dibatalkan.
+- `lihat_pesanan` dan `pesan` tambah `metode, kode_bayar, sisa_detik` (sisa waktu dari server, tidak memakai jam perangkat); `jadwal` tambah `bayar_online: boolean`.
+- `api.ts`: `lihatBayar(kode)`, `bayarSimulasi(kode)`, `IsiPesanan` online menerima `metode`, tipe yang sesuai; `pesananHari` ikut mengambil `metode`.
+
+- [ ] **Step 1:** Tes gagal dulu, untuk setiap aturan di spec dan antarmuka di atas.
+- [ ] **Step 2:** Pesanan yang lewat batas bayar dilepas: tidak menghalangi pesanan baru, tampil kosong di `jadwal`, tidak terhitung di `ringkasan`, dan tidak tampil aktif bagi pemilik.
+- [ ] **Step 3:** `ubah_pesanan` menolak 'belum_lunas' untuk pesanan yang lunas online (`AKSI_TIDAK_SAH`); `bisa_batal` tetap berlaku.
+- [ ] **Step 4:** Izin: `lihat_bayar` dan `bayar_simulasi` untuk anon dan authenticated; fungsi bantu tertutup; `pesanan` tetap hanya terbaca pemiliknya.
+- [ ] **Step 5:** 0004 dipasang di atas 0001–0003 yang sudah berisi data; aman bila gagal di tengah (satu transaksi). Panduan Supabase ditambah langkah 0004. Commit `Pembayaran simulasi: database`.
+
+### Task 7: Halaman pembayaran simulasi
+
+**Files:** Create `src/pages/bayar.astro`, `src/scripts/bayar.ts`; Modify halaman pemesan, pemilik, dan beranda
+
+- [ ] **Step 1:** Pilihan "Cara bayar" di formulir; hanya bila `bayar_online`.
+- [ ] **Step 2:** Halaman pesanan: menunggu pembayaran, sisa waktu, QR, transfer Bank Main-main, lunas langsung, waktu habis.
+- [ ] **Step 3:** `/bayar/#<kode_bayar>` sebagai Dompet Main-main, dengan semua keadaan dan tulisan "Simulasi, tanpa uang sungguhan".
+- [ ] **Step 4:** Sisi pemilik: label status dan peringatan batal. Kalimat baru di beranda.
+- [ ] **Step 5:** Cek di browser pada 375 dan 1280 dengan Supabase sungguhan: dua tab, QR terbaca pemindai, balasan hilang lalu ulang, waktu habis, GOR tetap. Commit `Halaman pembayaran`.
+
+### Task 8: Terbit dan masuk portofolio
 
 **Files:** Create `README.md`, `docs/gambar/`, `.github/workflows/{terbitkan,jaga}.yml`; Modify `WebPortofolio/src/bangunan.js`, `WebPortofolio/src/data.js`; Create `WebPortofolio/public/proyek/lapang/*.jpg`
 

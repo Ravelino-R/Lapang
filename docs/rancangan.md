@@ -59,7 +59,7 @@ Bayar di tempat. Jam yang baru diambil orang lain berubah menjadi "terisi" tanpa
 
 ## Bukan bagian versi pertama
 
-Pembayaran online, WhatsApp otomatis, banyak GOR dalam satu akun, pendaftaran umum, dua bahasa.
+Pembayaran dengan uang sungguhan (simulasinya ada di `rancangan-pembayaran.md`), WhatsApp otomatis, banyak GOR dalam satu akun, pendaftaran umum, dua bahasa.
 
 ## Batas layanan (dicek 2026-12-25)
 
