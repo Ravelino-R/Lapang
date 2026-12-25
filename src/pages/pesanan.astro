@@ -1,0 +1,49 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Istirahat from '../components/Istirahat.astro';
+import Kok from '../components/Kok.astro';
+import { url } from '../site';
+---
+<Layout judul="Pesanan" desk="Rincian pesanan lapangan badminton." rahasia>
+  <section class="pesanan" id="utama" data-tampilan aria-busy="true">
+    <h1 id="judul" tabindex="-1">Memuat pesanan…</h1>
+    <div id="rinci" hidden>
+      <div class="karpet" id="karpet">
+        <div class="lembar">
+          <Kok />
+          <p class="kode"><span>Kode booking</span> <b id="p-kode"></b></p>
+          <dl>
+            <div><dt>GOR</dt><dd id="p-gor"></dd></div>
+            <div><dt>Lapangan</dt><dd id="p-lapangan"></dd></div>
+            <div><dt>Tanggal</dt><dd id="p-tanggal"></dd></div>
+            <div><dt>Jam</dt><dd id="p-jam"></dd></div>
+            <div><dt>Nama</dt><dd id="p-nama"></dd></div>
+            <div><dt>Status</dt><dd id="p-status"></dd></div>
+            <div><dt>Total</dt><dd><b id="p-total"></b> <span id="p-bayar"></span></dd></div>
+          </dl>
+        </div>
+      </div>
+      <p class="kabar" id="kabar" role="status"></p>
+      <input id="tautan" readonly aria-label="Tautan pesanan" hidden />
+      <div class="aksi" id="aksi">
+        <button type="button" class="utama gelap" id="salin">Salin tautan</button>
+        <a class="kecil" id="ke-jadwal" href={url('gor/')}>Lihat jadwal</a>
+        <button type="button" class="kecil" id="batal" aria-expanded="false" aria-controls="yakin">Batalkan pesanan</button>
+      </div>
+      <div class="yakin" id="yakin" role="group" aria-labelledby="yakin-teks" hidden>
+        <p id="yakin-teks">Batalkan pesanan ini? Jamnya akan bisa dipesan orang lain.</p>
+        <div class="aksi">
+          <button type="button" class="utama gelap" id="ya">Ya, batalkan</button>
+          <button type="button" class="kecil" id="tidak">Tidak jadi</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="tutup" id="kosong" data-tampilan hidden>
+    <h1 tabindex="-1">Pesanan tidak ditemukan</h1>
+    <p>Periksa lagi tautannya. Pesanan di GOR contoh ikut terhapus setelah 24 jam.</p>
+    <a class="utama gelap" href={url()}>Kembali ke beranda</a>
+  </section>
+  <Istirahat />
+</Layout>
+<script>import '../scripts/pesanan';</script>

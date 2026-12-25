@@ -1,0 +1,28 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Istirahat from '../components/Istirahat.astro';
+import Kok from '../components/Kok.astro';
+---
+<Layout judul="Lapang, demo booking lapangan badminton" desk="Demo booking lapangan badminton. Coba sebagai pemesan yang memilih jam, atau sebagai pemilik yang mengatur jadwal." beranda>
+  <section id="utama" class="beranda" data-tampilan>
+    <div class="lapangan">
+      <div class="depan">
+        <h1 tabindex="-1">Lapang</h1>
+        <p>Pemesan memilih jam kosong di lapangan badminton, pemilik mengatur jadwalnya.</p>
+      </div>
+      <button type="button" class="kotak" data-demo="gor/">
+        <Kok />
+        <span data-label>Coba sebagai pemesan</span>
+      </button>
+      <button type="button" class="kotak biru" data-demo="pemilik/">
+        <span data-label>Coba sebagai pemilik</span>
+      </button>
+      <div class="belakang">
+        <p>Ini demo. GOR contoh Anda terhapus setelah 24 jam.</p>
+        <p class="kabar" data-kabar role="status"></p>
+      </div>
+    </div>
+  </section>
+  <Istirahat />
+</Layout>
+<script>import '../scripts/beranda';</script>

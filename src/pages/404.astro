@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { url } from '../site';
+---
+<Layout judul="Halaman tidak ditemukan" desk="Halaman ini tidak ada.">
+  <section class="tutup">
+    <h1>Koknya keluar garis</h1>
+    <p>Halaman ini tidak ada. Alamatnya salah atau halamannya sudah pindah.</p>
+    <a class="utama gelap" href={url()}>Kembali ke beranda</a>
+  </section>
+</Layout>

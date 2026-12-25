@@ -1,0 +1,44 @@
+/** @typedef {import('./api').Jadwal} Jadwal */
+/** @typedef {import('./pilihan.mjs').Pilihan} Pilihan */
+/** @typedef {{ tanda: string, token: string }} Kunci token berlaku untuk satu pesanan, yaitu `tanda`-nya */
+
+/**
+ * Jam yang lebih mahal dari harga terendah lapangan itu.
+ * @param {Jadwal['lapangan'][number]} lapangan
+ */
+export function jamRamai({ jam }) {
+  const terendah = Math.min(...jam.map((j) => j.harga));
+  return new Set(jam.filter((j) => j.harga > terendah).map((j) => j.jam));
+}
+
+/** @param {Jadwal} jadwal @param {Pilihan} pilihan */
+const jamPilihan = (jadwal, { lapanganId, mulai, selesai }) =>
+  jadwal.lapangan.find((l) => l.id === lapanganId)?.jam.filter((j) => j.jam >= mulai && j.jam < selesai) ?? [];
+
+/**
+ * Kode untuk pesanGalat() bila pilihan tidak bisa dipesan lagi menurut jadwal terbaru, atau null bila masih bisa.
+ * @param {Jadwal} jadwal
+ * @param {Pilihan} pilihan
+ */
+export function alasanLepas(jadwal, pilihan) {
+  if (jadwal.libur) return 'LIBUR';
+  const jam = jamPilihan(jadwal, pilihan);
+  if (jam.length < pilihan.selesai - pilihan.mulai) return 'JAM_HILANG';
+  if (jam.some((j) => j.keadaan === 'lewat')) return 'JAM_LEWAT';
+  return jam.some((j) => j.keadaan === 'terisi') ? 'JAM_TERISI' : null;
+}
+
+/** @param {Jadwal} jadwal @param {Pilihan} pilihan */
+export const totalPilihan = (jadwal, pilihan) => jamPilihan(jadwal, pilihan).reduce((n, j) => n + j.harga, 0);
+
+/** @param {string} tanggal @param {Pilihan} pilihan */
+export const tandaPesanan = (tanggal, { lapanganId, mulai, selesai }) => [tanggal, lapanganId, mulai, selesai].join('|');
+
+/**
+ * Kunci lama selama pesanannya sama, supaya percobaan ulang tidak menjadi pesanan kedua.
+ * @param {Kunci | null} lama
+ * @param {string} tanda
+ * @param {() => string} buatToken
+ * @returns {Kunci}
+ */
+export const kunciPesanan = (lama, tanda, buatToken) => (lama?.tanda === tanda ? lama : { tanda, token: buatToken() });

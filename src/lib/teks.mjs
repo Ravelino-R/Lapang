@@ -1,6 +1,9 @@
 /** @param {number} n */
 export const rupiah = (n) => `Rp${String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')}`;
 
+/** Harga pendek untuk petak jadwal, misalnya '80rb'. @param {number} n */
+export const ribu = (n) => `${String(n / 1000).replace('.', ',')}rb`;
+
 /** @param {number} n jam bulat, misalnya 9 menjadi '09.00' */
 export const jam = (n) => `${String(n).padStart(2, '0')}.00`;
 
@@ -14,6 +17,7 @@ const GALAT = {
   GOR_TIDAK_ADA: 'GOR ini sudah tidak ada. GOR contoh dihapus setelah 24 jam, jadi buat yang baru lewat Coba demo.',
   JAM_TERISI: 'Jam itu baru saja diambil orang lain. Pilih jam lain.',
   JAM_LEWAT: 'Jam itu sudah mulai. Pilih jam yang lebih nanti.',
+  JAM_HILANG: 'Jam itu sudah tidak dibuka di GOR ini. Pilih jam lain.',
   JAM_TIDAK_SAH: 'Pilih 1 sampai 4 jam berurutan di dalam jam buka.',
   TANGGAL_TIDAK_SAH: 'Pilih tanggal dari hari ini sampai 13 hari ke depan.',
   LIBUR: 'GOR libur di tanggal itu. Pilih tanggal lain.',

@@ -1,0 +1,56 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Habis from '../components/Habis.astro';
+import Istirahat from '../components/Istirahat.astro';
+import Kok from '../components/Kok.astro';
+---
+<Layout judul="Jadwal lapangan" desk="Pilih jam kosong dan pesan lapangan badminton." rahasia>
+  <div class="isi" id="utama" data-tampilan>
+    <div class="samping">
+      <div class="kepala">
+        <h1 id="nama-gor" tabindex="-1">Jadwal lapangan</h1>
+        <p id="info-gor">Memuat jadwal…</p>
+      </div>
+      <div class="tanggal" id="tanggal" role="group" aria-label="Pilih tanggal"></div>
+      <section class="pilihan" id="panel" aria-label="Pilihan Anda">
+        <div class="putus">
+          <p class="kabar" id="sambungan" role="status"></p>
+          <button type="button" class="kecil" id="ulang" hidden>Coba lagi</button>
+        </div>
+        <p class="kabar" id="kabar" role="status" tabindex="-1"></p>
+        <div class="ringkas">
+          <strong id="r-jam">Pilih jam kosong</strong>
+          <p><span id="r-rinci">Ketuk jam berurutan, paling lama 4 jam.</span> <span class="total" id="r-total"></span></p>
+          <button type="button" class="utama" id="pesan" hidden>Pesan</button>
+        </div>
+        <form id="form" novalidate hidden>
+          <label>Nama
+            <input id="nama" autocomplete="name" maxlength="60" aria-describedby="nama-galat" />
+          </label>
+          <p class="galat" id="nama-galat"></p>
+          <label>Nomor WhatsApp
+            <input id="wa" type="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="wa-galat wa-bantuan" />
+          </label>
+          <p class="galat" id="wa-galat"></p>
+          <p class="bantuan" id="wa-bantuan">Ini demo, nomor rekaan juga boleh.</p>
+          <div class="aksi">
+            <button class="utama" id="kirim">Kirim pesanan</button>
+            <button type="button" class="kecil" id="tutup">Tutup</button>
+          </div>
+        </form>
+      </section>
+    </div>
+    <section class="jadwal" id="jadwal" aria-label="Jadwal lapangan" style="--n:3">
+      {Array.from({ length: 10 }, (_, i) => (
+        <div class:list={['baris', { pertama: !i }]} aria-hidden="true">
+          <div class="jam"></div>
+          {[0, 1, 2].map(() => <div class="petak"><span></span></div>)}
+        </div>
+      ))}
+    </section>
+  </div>
+  <Habis />
+  <Istirahat />
+  <template id="kok"><Kok /></template>
+</Layout>
+<script>import '../scripts/gor';</script>

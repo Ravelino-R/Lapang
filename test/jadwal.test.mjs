@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { jamRamai, alasanLepas, totalPilihan, tandaPesanan, kunciPesanan } from '../src/lib/jadwal.mjs';
+
+const lapangan = (id, harga, keadaan = {}) => ({
+  id, nama: id, jam: harga.map((h, i) => ({ jam: 18 + i, harga: h, keadaan: keadaan[18 + i] ?? 'kosong' })),
+});
+const jadwal = (...l) => ({ nama: 'G', tanggal: '2026-12-26', libur: false, jam_buka: 18, jam_tutup: 22, lapangan: l });
+const pilihan = { lapanganId: 'a', mulai: 19, selesai: 21 };
+
+test('jam ramai adalah jam yang lebih mahal dari harga terendah lapangan itu', () => {
+  assert.deepEqual([...jamRamai(lapangan('a', [80, 100, 100, 80]))], [19, 20]);
+  assert.deepEqual([...jamRamai(lapangan('a', [80, 80]))], []);
+  assert.deepEqual([...jamRamai(lapangan('a', []))], []);
+});
+
+test('pilihan bertahan selama semua jamnya kosong', () => {
+  assert.equal(alasanLepas(jadwal(lapangan('a', [8, 8, 8, 8], { 18: 'terisi', 21: 'lewat' })), pilihan), null);
+});
+
+test('pilihan dilepas dengan alasannya', () => {
+  const dengan = (keadaan) => alasanLepas(jadwal(lapangan('a', [8, 8, 8, 8], keadaan)), pilihan);
+  assert.equal(dengan({ 20: 'terisi' }), 'JAM_TERISI');
+  assert.equal(dengan({ 19: 'lewat' }), 'JAM_LEWAT');
+  assert.equal(alasanLepas(jadwal(lapangan('b', [8, 8, 8, 8])), pilihan), 'JAM_HILANG');
+  assert.equal(alasanLepas(jadwal(lapangan('a', [8, 8])), pilihan), 'JAM_HILANG'); // tutup lebih awal
+  assert.equal(alasanLepas({ ...jadwal(lapangan('a', [8, 8, 8, 8])), libur: true }, pilihan), 'LIBUR');
+});
+
+test('total memakai harga dari server', () => {
+  assert.equal(totalPilihan(jadwal(lapangan('a', [80, 80, 100, 100])), pilihan), 180);
+  assert.equal(totalPilihan(jadwal(), pilihan), 0);
+});
+
+test('token dipakai ulang hanya untuk pesanan yang sama', () => {
+  let n = 0;
+  const buat = () => `t${++n}`;
+  const tanda = tandaPesanan('2026-12-26', pilihan);
+  const satu = kunciPesanan(null, tanda, buat);
+  assert.equal(satu.token, 't1');
+  assert.equal(kunciPesanan(satu, tandaPesanan('2026-12-26', { ...pilihan }), buat), satu);
+  const lain = [
+    tandaPesanan('2026-12-27', pilihan),
+    tandaPesanan('2026-12-26', { ...pilihan, lapanganId: 'b' }),
+    tandaPesanan('2026-12-26', { ...pilihan, mulai: 18 }),
+    tandaPesanan('2026-12-26', { ...pilihan, selesai: 22 }),
+  ];
+  for (const t of lain) assert.notEqual(kunciPesanan(satu, t, buat).token, 't1');
+});

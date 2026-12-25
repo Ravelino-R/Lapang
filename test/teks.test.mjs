@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rupiah, jam, rapikanWa, pesanGalat } from '../src/lib/teks.mjs';
+import { rupiah, jam, rapikanWa, pesanGalat, ribu } from '../src/lib/teks.mjs';
 
 test('nomor WhatsApp disimpan seragam', () => {
   for (const t of ['0812 3456 7890', '+62 812-3456-7890', '6281234567890']) assert.equal(rapikanWa(t), '6281234567890', t);
@@ -33,4 +33,10 @@ test('setiap kode galat punya pesan sendiri', () => {
   assert.match(pesanGalat('MASUK_GAGAL'), /kata sandi/);
   assert.match(pesanGalat('TERLALU_SERING'), /nanti/);
   assert.equal(pesanGalat('toString'), umum);
+});
+
+test('ribu menulis harga pendek untuk petak jadwal', () => {
+  assert.equal(ribu(80000), '80rb');
+  assert.equal(ribu(82500), '82,5rb');
+  assert.equal(ribu(1250000), '1250rb');
 });

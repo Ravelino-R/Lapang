@@ -1,0 +1,32 @@
+---
+import '@fontsource-variable/sofia-sans/wght.css';
+import '../styles/site.css';
+import { url } from '../site';
+interface Props { judul: string; desk: string; rahasia?: boolean; beranda?: boolean }
+const { judul, desk, rahasia = false, beranda = false } = Astro.props;
+---
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{beranda ? judul : `${judul} | Lapang`}</title>
+    <meta name="description" content={desk} />
+    <meta name="theme-color" content="#0b2a21" />
+    {rahasia && <meta name="robots" content="noindex" />}
+    <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    {!beranda && (
+      <header class="atas">
+        <a href={url()}>Lapang</a>
+        <p>Demo. GOR contoh hanya 24 jam.</p>
+      </header>
+    )}
+    <main>
+      <noscript><p class="tutup">Halaman ini perlu JavaScript. Nyalakan dulu di pengaturan browser, lalu muat ulang.</p></noscript>
+      <slot />
+    </main>
+    <footer class="bawah">Dibuat oleh <a href="https://github.com/Ravelino-R">Ravelino Radissey</a></footer>
+  </body>
+</html>
