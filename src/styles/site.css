@@ -2,7 +2,7 @@
   --lantai: #e6ece9; --lantai-tua: #d3deda; --tinta: #0b2a21; --redup: #45605a;
   --hijau: #0b7a55; --hijau-isi: #075a3f; --hijau-pudar: #b4dccd;
   --biru: #1d5fb4; --biru-isi: #15468a; --biru-pudar: #c0d6f3;
-  --garis: #fff; --papan: #0b2a21; --papan-pudar: #b5cfc6; --salah: #a3230d; --salah-pudar: #ffc9bb;
+  --garis: #fff; --papan: #0b2a21; --papan-pudar: #b5cfc6; --salah-pudar: #ffc9bb;
   accent-color: var(--hijau);
 }
 * { box-sizing: border-box; }
@@ -78,7 +78,7 @@ a { color: inherit; text-underline-offset: .2em; }
 /* Tiap kolom adalah satu lapangan: garis ganda di tepinya seperti garis samping badminton. */
 .jadwal { --jam: 3.25rem; --sela: .5rem; --sempit: 4.75rem; padding-right: .5rem; max-width: calc(var(--jam) + var(--n) * 22rem); }
 .basi { opacity: .45; transition: opacity .2s .25s; }
-.baris { display: grid; grid-template-columns: var(--jam) repeat(var(--n), minmax(0, 1fr)); column-gap: var(--sela); min-width: calc(var(--jam) + var(--n) * (var(--sempit) + var(--sela))); }
+.baris { display: grid; grid-template-columns: var(--jam) repeat(var(--n), minmax(0, 1fr)); column-gap: var(--sela); min-width: calc(var(--jam) + var(--n) * (var(--sempit) + min(max(var(--n) - 3, 0), 1) * .75rem + var(--sela))); }
 .nama { position: sticky; top: 0; z-index: 3; overflow: hidden; background: var(--lantai); padding: .5rem 0; font-weight: 750; font-size: 1.125rem; line-height: 1.15; text-align: center; }
 .nama .baris { align-items: end; }
 .nama span { overflow-wrap: anywhere; }
@@ -101,7 +101,7 @@ a { color: inherit; text-underline-offset: .2em; }
 .petak.lewat > span { background: none; color: var(--redup); }
 .petak:focus { outline: 3px solid var(--tinta); outline-offset: -4px; }
 .petak button { transition: background-color .15s; }
-.petak button:hover { background: rgb(255 255 255 / .16); }
+@media (hover: hover) { .petak button:hover { background: rgb(0 0 0 / .12); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .75); } }
 .petak button:focus-visible { outline-color: #fff; outline-offset: -4px; }
 .petak button[aria-pressed=true] { position: relative; background: #fff; color: var(--tinta); animation: gelar .32s cubic-bezier(.16, 1, .3, 1); }
 .petak button[aria-pressed=true]:focus-visible { outline-color: var(--tinta); }

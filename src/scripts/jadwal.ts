@@ -125,7 +125,7 @@ const tombolJam = (lapangan: string, j: number) => petak.get(`${lapangan}|${j}`)
 wadah.addEventListener('keydown', (e) => {
   const arah = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
   const { lapangan, jam: j } = (e.target as HTMLElement).dataset;
-  if (!arah || !j) return;
+  if (!arah || !j || e.altKey || e.ctrlKey || e.metaKey) return;
   e.preventDefault();
   const kunci = [...petak.keys()].map((k) => k.split('|'));
   const kolom = [...new Set(kunci.map(([l]) => l))];

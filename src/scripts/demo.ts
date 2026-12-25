@@ -1,7 +1,7 @@
 import { GalatLapang, buatDemo, masukDemo } from '../lib/api';
 import { pesanGalat } from '../lib/teks.mjs';
 import { url } from '../site';
-import { tampilkan } from './tampilan';
+import { tampilkanMati } from './tampilan';
 
 /** Tombol [data-demo] menyiapkan GOR contoh, lalu membuka halaman yang tertulis di atributnya. */
 export function pasangTombolDemo() {
@@ -29,7 +29,7 @@ export function pasangTombolDemo() {
         label.textContent = teks;
         kabar.textContent = '';
         if (!(galat instanceof GalatLapang)) throw galat;
-        if (galat.kode === 'LAYANAN_MATI') tampilkan('mati');
+        if (galat.kode === 'LAYANAN_MATI') tampilkanMati(galat.kode);
         else kabar.textContent = pesanGalat(galat.kode);
       }
     });

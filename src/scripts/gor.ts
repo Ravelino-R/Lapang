@@ -6,7 +6,7 @@ import { hariIni, labelTanggal, tambahHari } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali, pasangTombolDemo } from './demo';
 import { gambarJadwal, saatJadwalDiketuk } from './jadwal';
-import { buat, el, tampilkan } from './tampilan';
+import { buat, el, tampilkan, tampilkanMati } from './tampilan';
 
 const kode = location.hash.slice(1);
 const form = el<HTMLFormElement>('form');
@@ -35,6 +35,7 @@ function sambungan(teks: string, bisaUlang = false) {
 function gambarTanggal() {
   const deret = el('tanggal');
   if ((deret.firstElementChild as HTMLElement | null)?.dataset.tanggal !== pertama) {
+    const fokus = deret.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.tanggal;
     deret.replaceChildren(
       ...Array.from({ length: 14 }, (_, i) => {
         const tanggal = tambahHari(pertama, i);
@@ -47,6 +48,7 @@ function gambarTanggal() {
         return b;
       }),
     );
+    if (fokus) (deret.querySelector<HTMLElement>(`[data-tanggal="${fokus}"]`) ?? deret.querySelector<HTMLElement>(`[data-tanggal="${hari}"]`))?.focus();
   }
   for (const b of deret.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tanggal === hari));
 }
@@ -106,10 +108,11 @@ async function sudahMasuk({ token }: Kunci) {
 
 function kabarkanSudahMasuk({ token }: Kunci) {
   belumPasti = null;
-  kabar('Pesanan Anda sebelumnya ternyata sudah masuk. ');
+  if (kunci?.token === token) kunci = null; // sudah selesai; jam yang sama nanti berarti pesanan baru
+  el('sebelumnya').textContent = 'Pesanan Anda sebelumnya ternyata sudah masuk. ';
   const tautan = buat('a', '', 'Lihat pesanan') as HTMLAnchorElement;
   tautan.href = `${url('pesanan/')}#${token}`;
-  el('kabar').append(tautan);
+  el('sebelumnya').append(tautan);
 }
 
 function akhiri() {
@@ -147,10 +150,7 @@ async function muat() {
     if (usang()) return;
     if (galat.kode === 'GOR_TIDAK_ADA') return akhiri();
     const mati = galat.kode === 'LAYANAN_MATI';
-    if (!data) {
-      if (!mati) el('mati-teks').textContent = pesanGalat(galat.kode);
-      return tampilkan('mati');
-    }
+    if (!data) return tampilkanMati(galat.kode);
     const sebab = mati ? 'Sambungan terputus.' : pesanGalat(galat.kode);
     sambungan(
       data.tanggal === hari
@@ -195,7 +195,7 @@ function segarkan() {
 
 function bukaForm() {
   if (!pilihan) return;
-  kunci = kunciPesanan(kunci, tandaPesanan(hari, pilihan), () => crypto.randomUUID());
+  kunci = kunciPesanan([belumPasti, kunci], tandaPesanan(hari, pilihan), () => crypto.randomUUID());
   form.hidden = false;
   gambarRingkas();
   nama.focus();
@@ -224,7 +224,8 @@ function gagalKirim(kodeGalat: string) {
     return kabar('Belum ada balasan, jadi pesanan Anda mungkin sudah masuk. Tekan "Kirim pesanan" lagi. Itu aman, pesanannya tidak akan dobel.');
   }
   if (TIDAK_BISA_DIPESAN.includes(kodeGalat)) {
-    belumPasti = null; // server memeriksa token lebih dulu, jadi pesanan ini pasti belum tercatat
+    // Server memeriksa token lebih dulu, jadi token yang baru dikirim ini pasti belum tercatat.
+    if (belumPasti?.token === kunci?.token) belumPasti = null;
     lepas(pesanGalat(kodeGalat === 'JAM_TIDAK_SAH' ? 'JAM_HILANG' : kodeGalat));
   } else if (kodeGalat === 'NAMA_TIDAK_SAH' || kodeGalat === 'WA_TIDAK_SAH') {
     const isian = kodeGalat === 'NAMA_TIDAK_SAH' ? nama : wa;
@@ -248,10 +249,12 @@ async function kirim() {
   try {
     // Pesanan lain yang belum pasti diperiksa dulu, supaya tidak menjadi dua pesanan tanpa disadari.
     const lama = belumPasti && belumPasti.tanda !== tanda ? belumPasti : null;
-    if (lama && (await sudahMasuk(lama))) kabarkanSudahMasuk(lama);
-    else {
+    if (lama && (await sudahMasuk(lama))) {
+      kabarkanSudahMasuk(lama);
+      kabar('Pilihan yang sekarang belum dikirim. Tekan "Kirim pesanan" lagi bila tetap ingin memesannya.');
+    } else {
       if (lama) belumPasti = null;
-      kunci = kunciPesanan(kunci, tanda, () => crypto.randomUUID());
+      kunci = kunciPesanan([belumPasti, kunci], tanda, () => crypto.randomUUID());
       await pesan(kode, kunci.token, isi);
       return pindah(kunci.token);
     }
@@ -292,6 +295,7 @@ form.addEventListener('submit', (e) => {
 });
 el('ulang').addEventListener('click', muat);
 el('mati-ulang').addEventListener('click', async () => {
+  if (berakhir) return tampilkan('habis');
   el('mati-ulang').textContent = 'Mencoba lagi…';
   await muat();
   el('mati-ulang').textContent = 'Coba lagi';

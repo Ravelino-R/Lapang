@@ -36,14 +36,26 @@ test('token dipakai ulang hanya untuk pesanan yang sama', () => {
   let n = 0;
   const buat = () => `t${++n}`;
   const tanda = tandaPesanan('2026-12-26', pilihan);
-  const satu = kunciPesanan(null, tanda, buat);
+  const satu = kunciPesanan([null, null], tanda, buat);
   assert.equal(satu.token, 't1');
-  assert.equal(kunciPesanan(satu, tandaPesanan('2026-12-26', { ...pilihan }), buat), satu);
+  assert.equal(kunciPesanan([null, satu], tandaPesanan('2026-12-26', { ...pilihan }), buat), satu);
   const lain = [
     tandaPesanan('2026-12-27', pilihan),
     tandaPesanan('2026-12-26', { ...pilihan, lapanganId: 'b' }),
     tandaPesanan('2026-12-26', { ...pilihan, mulai: 18 }),
     tandaPesanan('2026-12-26', { ...pilihan, selesai: 22 }),
   ];
-  for (const t of lain) assert.notEqual(kunciPesanan(satu, t, buat).token, 't1');
+  for (const t of lain) assert.notEqual(kunciPesanan([null, satu], t, buat).token, 't1');
+});
+
+test('kembali ke pesanan yang belum pasti memakai tokennya lagi, bukan token baru', () => {
+  let n = 0;
+  const buat = () => `t${++n}`;
+  const t1 = tandaPesanan('2026-12-26', pilihan);
+  const t2 = tandaPesanan('2026-12-26', { ...pilihan, lapanganId: 'b' });
+  const belumPasti = kunciPesanan([null, null], t1, buat); // terkirim, balasannya hilang
+  const kedua = kunciPesanan([belumPasti, belumPasti], t2, buat);
+  assert.equal(kedua.token, 't2');
+  assert.equal(kunciPesanan([belumPasti, kedua], t1, buat), belumPasti);
+  assert.equal(n, 2);
 });

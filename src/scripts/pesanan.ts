@@ -3,11 +3,12 @@ import { jam, pesanGalat, rupiah } from '../lib/teks.mjs';
 import { labelTanggal } from '../lib/waktu.mjs';
 import { url } from '../site';
 import { muatUlangSaatKembali } from './demo';
-import { el, tampilkan } from './tampilan';
+import { el, tampilkan, tampilkanMati } from './tampilan';
 
 let token = '';
 let tampil = false; // pesanan untuk token ini sudah tampil
-let basi = false; // pembaruan terakhir gagal
+let basi = false; // kabar yang tampil gugur setelah pembaruan berikutnya berhasil
+let urutan = 0; // hanya pemuatan terbaru yang dipakai
 let membatalkan = false;
 
 const kabar = (teks: string) => (el('kabar').textContent = teks);
@@ -30,7 +31,11 @@ function gambar(p: Pesanan) {
   el('karpet').classList.toggle('batal', batal);
   el<HTMLAnchorElement>('ke-jadwal').href = `${url('gor/')}#${p.gor_kode}`;
   el('batal').hidden = !p.bisa_batal;
-  if (!p.bisa_batal) tanya(false);
+  if (!p.bisa_batal) {
+    const fokus = [el('batal'), ...el('yakin').querySelectorAll('button')].includes(document.activeElement as HTMLElement);
+    tanya(false);
+    if (fokus) el('judul').focus();
+  }
   el('rinci').hidden = false;
   el('utama').removeAttribute('aria-busy');
   tampil = true;
@@ -44,25 +49,26 @@ function tanya(buka: boolean) {
 
 async function muat() {
   const ini = token;
+  const nomor = ++urutan;
+  const usang = () => ini !== token || nomor !== urutan || membatalkan;
   // Alamat yang terpotong tidak perlu ditanyakan ke server.
   if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(ini)) return tampilkan('kosong');
   try {
     const p = await lihatPesanan(ini);
-    if (ini !== token || membatalkan) return;
+    if (usang()) return;
     if (basi) kabar('');
     basi = false;
     gambar(p);
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
-    if (ini !== token || membatalkan) return;
+    if (usang()) return;
     if (galat.kode === 'PESANAN_TIDAK_ADA') return tampilkan('kosong');
     if (tampil) {
       basi = true;
       kabar('Rincian belum bisa diperbarui. Periksa internet Anda.');
       return;
     }
-    if (galat.kode !== 'LAYANAN_MATI') el('mati-teks').textContent = pesanGalat(galat.kode);
-    tampilkan('mati');
+    tampilkanMati(galat.kode);
   }
 }
 
@@ -107,16 +113,21 @@ el('ya').addEventListener('click', async () => {
   if (membatalkan) return;
   const ini = token;
   membatalkan = true;
+  urutan++; // pemuatan yang dimulai sebelum atau selama pembatalan membawa keadaan lama
   el('ya').textContent = 'Membatalkan…';
   try {
     const p = await batalkanPesanan(ini);
+    urutan++;
     if (ini !== token) return;
     gambar(p);
+    basi = false;
     kabar('Pesanan dibatalkan. Jamnya kosong lagi.');
     el('judul').focus();
   } catch (galat) {
+    urutan++;
     if (!(galat instanceof GalatLapang)) throw galat;
     if (ini !== token) return;
+    basi = galat.kode === 'LAYANAN_MATI';
     kabar(
       galat.kode === 'LAYANAN_MATI'
         ? 'Belum ada balasan, jadi belum pasti dibatalkan. Tekan "Ya, batalkan" lagi, itu aman.'

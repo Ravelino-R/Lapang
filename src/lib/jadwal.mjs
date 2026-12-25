@@ -35,10 +35,11 @@ export const totalPilihan = (jadwal, pilihan) => jamPilihan(jadwal, pilihan).red
 export const tandaPesanan = (tanggal, { lapanganId, mulai, selesai }) => [tanggal, lapanganId, mulai, selesai].join('|');
 
 /**
- * Kunci lama selama pesanannya sama, supaya percobaan ulang tidak menjadi pesanan kedua.
- * @param {Kunci | null} lama
+ * Kunci yang sudah ada selama pesanannya sama, supaya percobaan ulang tidak menjadi pesanan kedua.
+ * @param {(Kunci | null)[]} ada yang belum pasti tercatat ditaruh paling depan
  * @param {string} tanda
  * @param {() => string} buatToken
  * @returns {Kunci}
  */
-export const kunciPesanan = (lama, tanda, buatToken) => (lama?.tanda === tanda ? lama : { tanda, token: buatToken() });
+export const kunciPesanan = (ada, tanda, buatToken) =>
+  ada.find((k) => k?.tanda === tanda) ?? { tanda, token: buatToken() };
