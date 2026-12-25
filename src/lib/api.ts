@@ -76,10 +76,27 @@ function klien() {
   }
 }
 
+const BATAS_TUNGGU = 10_000;
+
+/** Menunggu paling lama 10 detik, dan menjadikan setiap penolakan GalatLapang. */
+async function tunggu<T>(permintaan: PromiseLike<T>): Promise<T> {
+  let pewaktu: ReturnType<typeof setTimeout> | undefined;
+  const batas = new Promise<never>((_, tolak) => {
+    pewaktu = setTimeout(() => tolak(new GalatLapang('LAYANAN_MATI', new Error('Tidak ada balasan'))), BATAS_TUNGGU);
+  });
+  try {
+    return await Promise.race([permintaan, batas]);
+  } catch (galat) {
+    throw galat instanceof GalatLapang ? galat : new GalatLapang(kodeGalat(galat as Error), galat);
+  } finally {
+    clearTimeout(pewaktu);
+  }
+}
+
 type Balasan = { data: unknown; error: Parameters<typeof kodeGalat>[0] | null; status?: number };
 
 async function ambil<T>(permintaan: PromiseLike<Balasan>): Promise<T> {
-  const { data, error, status } = await permintaan;
+  const { data, error, status } = await tunggu(permintaan);
   if (error) throw new GalatLapang(kodeGalat(error, error.status ?? status), error);
   return data as T;
 }
@@ -143,9 +160,11 @@ export function pantau(kode: string, saatBerubah: (tanggal: string | null) => vo
 // Masuk dan keluar.
 
 async function sesiSekarang() {
-  const { data, error } = await klien().auth.getSession();
-  // Galat lain berarti sesinya sudah tidak berlaku dan sudah dibuang oleh supabase-js.
-  if (error && kodeGalat(error) === 'LAYANAN_MATI') throw new GalatLapang('LAYANAN_MATI', error);
+  const { data, error } = await tunggu(klien().auth.getSession());
+  // Gangguan dan batas percobaan tidak membuktikan sesinya tidak berlaku, jadi jangan diganti login anonim.
+  // Galat lain berarti server menolak sesi itu, dan supabase-js sudah membuangnya.
+  const kode = error && kodeGalat(error);
+  if (kode === 'LAYANAN_MATI' || kode === 'TERLALU_SERING') throw new GalatLapang(kode, error);
   return data.session;
 }
 
@@ -161,25 +180,25 @@ export async function masukDemo(): Promise<void> {
 }
 
 export async function keluar(): Promise<void> {
-  // Sesi di perangkat ini selalu terhapus, jadi galat saat memberi tahu server tidak penting.
-  await klien().auth.signOut({ scope: 'local' });
+  // Galat yang dikembalikan diabaikan: sesi di perangkat ini sudah terhapus, hanya server yang belum tahu.
+  await tunggu(klien().auth.signOut({ scope: 'local' }));
 }
 
 // Untuk pemilik.
 
+const PENGGUNA_HILANG = ['BUKAN_PEMILIK', 'user_not_found', 'session_not_found'];
+
 /** Mengembalikan kode GOR. Sesi anonim yang penggunanya sudah dihapus server diganti sekali dengan yang baru. */
 export async function buatDemo(): Promise<string> {
+  const sesiLama = await sesiSekarang();
+  if (!sesiLama) await masukAnonim();
   try {
     return await panggil<string>('buat_demo');
   } catch (galat) {
-    const sesi = await sesiSekarang();
-    if (sesi) {
-      const penggunaHilang = galat instanceof GalatLapang && ['BUKAN_PEMILIK', 'user_not_found', 'session_not_found'].includes(galat.kode);
-      if (!sesi.user.is_anonymous || !penggunaHilang) throw galat;
-      await keluar();
-    } else if (!(galat instanceof GalatLapang) || galat.kode !== '42501') {
-      throw galat; // 42501 = dipanggil tanpa sesi
-    }
+    if (!sesiLama || !(galat instanceof GalatLapang) || !PENGGUNA_HILANG.includes(galat.kode)) throw galat;
+    const sesi = await sesiSekarang(); // tab lain bisa saja baru masuk dengan email
+    if (sesi && !sesi.user.is_anonymous) throw galat;
+    if (sesi) await keluar();
     await masukAnonim();
     return panggil<string>('buat_demo');
   }

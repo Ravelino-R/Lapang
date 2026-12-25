@@ -10,5 +10,5 @@ export function kodeGalat(galat, status = galat.status) {
   if (status === 429) return 'TERLALU_SERING';
   // 0 = tidak ada balasan. AuthUnknownError = balasan login bukan JSON, misalnya halaman "proyek dijeda".
   if (status === 0 || (status ?? 0) >= 500 || galat.name === 'AuthUnknownError') return 'LAYANAN_MATI';
-  return galat.code || 'TIDAK_DIKENAL';
+  return String(galat.code || 'TIDAK_DIKENAL'); // code milik DOMException berupa angka
 }
