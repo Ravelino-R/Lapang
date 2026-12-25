@@ -40,7 +40,9 @@ export function papanHari({ gor, jadwal, pesanan, tanggal }) {
 /** @param {PesananHari[]} pesanan */
 export function hitungHari(pesanan) {
   const aktif = pesanan.filter((p) => p.status === 'aktif');
-  return { jumlah: aktif.length, belumLunas: aktif.filter((p) => !p.lunas).length };
+  const belum = aktif.filter((p) => !p.lunas);
+  const menunggu = belum.filter((p) => p.metode === 'online').length;
+  return { jumlah: aktif.length, belumLunas: belum.length - menunggu, menunggu };
 }
 
 /** Pesanan telepon yang balasannya hilang, bila ternyata tercatat. @param {PesananHari[]} pesanan @param {Ragu} ragu */

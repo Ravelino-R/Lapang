@@ -59,7 +59,9 @@ test('jam yang terisi tanpa pesanan yang dikenal tidak ditawarkan sebagai kosong
 
 test('hitungHari hanya menghitung yang aktif', () => {
   const semua = [pesanan('x', 'a', 18, 19), pesanan('y', 'a', 19, 20, { lunas: true }), pesanan('z', 'a', 20, 21, { status: 'batal' })];
-  assert.deepEqual(hitungHari(semua), { jumlah: 2, belumLunas: 1 });
+  assert.deepEqual(hitungHari(semua), { jumlah: 2, belumLunas: 1, menunggu: 0 });
+  const online = [pesanan('x', 'a', 18, 19, { metode: 'online' }), pesanan('y', 'a', 19, 20, { metode: 'online', lunas: true }), pesanan('z', 'a', 20, 21)];
+  assert.deepEqual(hitungHari(online), { jumlah: 3, belumLunas: 1, menunggu: 1 });
 });
 
 test('cariTelepon menemukan pesanan yang balasannya hilang, bukan pesanan lama atau milik orang lain', () => {

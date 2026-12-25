@@ -60,6 +60,20 @@ test('kembali ke pesanan yang belum pasti memakai tokennya lagi, bukan token bar
   assert.equal(n, 2);
 });
 
+test('cara bayar lain berarti token lain, dan kembali ke cara semula memakai token semula', () => {
+  let n = 0;
+  const buat = () => `t${++n}`;
+  const tanda = (metode) => tandaPesanan('2026-12-26', pilihan, metode);
+  const belumPasti = kunciPesanan([null, null], tanda('online'), buat); // terkirim, balasannya hilang
+  const tunai = kunciPesanan([belumPasti, belumPasti], tanda('tempat'), buat);
+  assert.equal(tunai.token, 't2');
+  assert.equal(kunciPesanan([belumPasti, tunai], tanda('online'), buat), belumPasti);
+  assert.equal(tandaPesanan('2026-12-26', pilihan), tanda('tempat'));
+  // Jamnya tetap sama, jadi tetap dikenali sebagai pesanan sendiri.
+  assert.equal(bertumpuk(tanda('online'), tanda('tempat')), true);
+  assert.equal(alasanLepas(jadwal(lapangan('a', [8, 8, 8, 8], { 19: 'terisi', 20: 'terisi' })), pilihan, tanda('online')), 'JAM_SENDIRI');
+});
+
 test('pesanan bertumpuk bila lapangan, tanggal, dan jamnya beririsan', () => {
   const satu = tandaPesanan('2026-12-26', { ...pilihan, mulai: 18, selesai: 19 });
   const dengan = (tanggal, ganti) => bertumpuk(satu, tandaPesanan(tanggal, { ...pilihan, ...ganti }));

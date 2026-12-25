@@ -1,4 +1,5 @@
 import { jadwal, pesananHari, pesanTelepon, ubahPesanan, type AksiPesanan, type Gor, type Jadwal, type PesananHari } from '../lib/api';
+import { statusBayar } from '../lib/bayar.mjs';
 import { hitungHari, papanHari } from '../lib/hari.mjs';
 import { alasanLepas, bertumpuk, tandaPesanan, totalPilihan } from '../lib/jadwal.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
@@ -22,6 +23,11 @@ const loncat = el<HTMLInputElement>('loncat');
 
 const BELUM_PASTI = 'Belum pasti pesanan tadi masuk atau tidak. Jangan dicatat ulang dulu. Halaman ini memeriksa lagi begitu tersambung.';
 
+const peringatanUang = ({ lunas, metode }: PesananHari) =>
+  !lunas ? ''
+  : metode === 'online' ? ' Pesanan ini lunas online, jadi uangnya perlu dikembalikan ke pemesan. Di demo ini tidak ada uangnya.'
+  : ' Pesanan ini sudah lunas, jadi uangnya perlu Anda kembalikan sendiri.';
+
 export function pasangJadwal(induk: Induk) {
   let kini = hariIni();
   let hari = kini;
@@ -38,6 +44,7 @@ export function pasangJadwal(induk: Induk) {
   const belumDicek = () => ragu.filter((r) => !r.dicek);
   const pesananTerbuka = () => data?.pesanan.find((p) => p.id === terbuka);
   const ukur = ukurPanel(el('panel'));
+  let batasTerdekat: ReturnType<typeof setTimeout>;
 
   function gambarTanggal() {
     const awal = senin(kini);
@@ -57,12 +64,15 @@ export function pasangJadwal(induk: Induk) {
 
   function gambarRincian(p: PesananHari) {
     const batal = p.status === 'batal';
+    const online = p.metode === 'online';
     const isi = {
       'd-nama': p.nama,
       'd-jam': `${labelTanggal(data!.tanggal)}, ${jam(p.jam_mulai)}\u2060–\u2060${jam(p.jam_selesai)}`, // rentangnya tidak terpotong baris
       'd-lapangan': data!.gor.lapangan.find((l) => l.id === p.lapangan_id)?.nama ?? '',
       'd-asal': `${p.asal === 'telepon' ? 'Telepon' : 'Online'}, kode ${p.kode}`,
-      'd-status': batal ? 'Dibatalkan' : p.lunas ? 'Lunas' : 'Belum lunas',
+      'd-metode': online ? 'Online, simulasi tanpa uang sungguhan' : 'Di tempat',
+      'd-status': statusBayar(p),
+      'd-catatan': online && !batal && !p.lunas ? 'Tekan "Tandai lunas" hanya bila Anda sudah menerima uangnya langsung. Pemesan tidak perlu membayar online lagi.' : '',
       'd-total': rupiah(p.total),
     };
     for (const [id, teks] of Object.entries(isi)) el(id).textContent = teks;
@@ -77,7 +87,8 @@ export function pasangJadwal(induk: Induk) {
     el('d-tanpa-wa').textContent = nomor ? '' : p.wa || 'Tidak dicatat';
 
     if (!mengirim) el('d-lunas').textContent = p.lunas ? 'Tandai belum lunas' : 'Tandai lunas';
-    el('d-lunas').hidden = el('d-batal').hidden = batal;
+    el('d-lunas').hidden = batal || (online && p.lunas);
+    el('d-batal').hidden = batal;
     if (batal) el('d-yakin').hidden = true;
   }
 
@@ -92,10 +103,11 @@ export function pasangJadwal(induk: Induk) {
       el('r-rinci').textContent = 'Ketuk jam berikutnya untuk menambah.';
       el('r-total').textContent = rupiah(totalPilihan(data.jadwal!, pilihan));
     } else {
-      const { jumlah, belumLunas } = hitungHari(data.pesanan);
+      const { jumlah, belumLunas, menunggu } = hitungHari(data.pesanan);
+      const belum = [belumLunas && `${belumLunas} belum lunas`, menunggu && `${menunggu} menunggu bayar`].filter(Boolean).join(', ');
       const libur = data.jadwal?.libur || data.gor.libur.includes(hari);
       const bisaPesan = !libur && data.jadwal?.lapangan.some((l) => l.jam.some((j) => j.keadaan === 'kosong'));
-      el('r-jam').textContent = `${labelTanggal(hari)}${libur ? ' libur' : ''}: ${jumlah ? `${jumlah} pesanan, ${belumLunas ? `${belumLunas} belum lunas` : 'semua lunas'}` : 'belum ada pesanan'}`;
+      el('r-jam').textContent = `${labelTanggal(hari)}${libur ? ' libur' : ''}: ${jumlah ? `${jumlah} pesanan, ${belum || 'semua lunas'}` : 'belum ada pesanan'}`;
       el('r-rinci').textContent = [
         libur && jumlah ? 'Pesanan yang ada tetap berlaku.' : '',
         jumlah ? 'Ketuk pesanan untuk rinciannya.' : '',
@@ -170,8 +182,18 @@ export function pasangJadwal(induk: Induk) {
   async function ambil(gor: Gor): Promise<Hari> {
     const tanggal = hari;
     // Untuk tanggal lama pun jadwal hari ini diminta, karena hanya server yang tahu pasti demonya masih berlaku.
-    const [j, pesanan] = await Promise.all([jadwal(gor.kode, tanggal < kini ? kini : tanggal), pesananHari(tanggal)]);
+    // Sekaligus jadwal() melepas pesanan yang habis waktu bayarnya, jadi daftar pesanan baru dibaca sesudahnya.
+    const j = await jadwal(gor.kode, tanggal < kini ? kini : tanggal);
+    const pesanan = await pesananHari(tanggal);
     return { tanggal, gor, jadwal: j.tanggal === tanggal ? j : null, pesanan, perTanggal: await muatRagu({ [tanggal]: pesanan }) };
+  }
+
+  /** Muat ulang saat batas bayar terdekat lewat. Bila jam perangkat salah, pemuatan berkala yang menyusul. */
+  function tungguBatas(pesanan: PesananHari[]) {
+    clearTimeout(batasTerdekat);
+    const sisa = pesanan.filter((p) => p.status === 'aktif' && p.batas_bayar).map((p) => Date.parse(p.batas_bayar!) - Date.now());
+    const terdekat = Math.min(...sisa.filter((n) => n > 0));
+    if (terdekat < 16 * 60_000) batasTerdekat = setTimeout(() => induk.muat(), terdekat + 1000);
   }
 
   /** false bila datanya sudah tidak cocok dengan layar dan harus dilewatkan. */
@@ -181,17 +203,19 @@ export function pasangJadwal(induk: Induk) {
     const pertama = !data;
     data = baru;
     gagal = false;
+    tungguBatas(baru.pesanan);
 
     // Pengiriman menggugurkan pemuatan yang dimulai sebelumnya, jadi daftar ini pasti lebih baru dari semua isi `ragu`.
     const { masuk, belum } = selesaikanRagu(baru.perTanggal);
     const p = pesananTerbuka();
-    const berubah = lama && p && lama.id === p.id && (lama.status !== p.status || lama.lunas !== p.lunas);
+    const berubah = lama && p && lama.id === p.id && statusBayar(lama) !== statusBayar(p);
+    if (berubah) el('d-yakin').hidden = true; // pertanyaannya bisa sudah tidak tepat, misalnya baru saja lunas
     const alasan = pilihan && (baru.jadwal ? alasanLepas(baru.jadwal, pilihan) : 'JAM_LEWAT');
     if (alasan) pilihan = null;
     const berita = [
       ...teksMasuk(masuk),
       ...teksBelumMasuk(belum),
-      berubah ? (p.status === 'batal' ? `Pesanan ${p.nama} sudah dibatalkan.` : `Pesanan ${p.nama} sekarang ${p.lunas ? 'lunas' : 'belum lunas'}.`) : '',
+      berubah ? (p.status === 'batal' ? `Pesanan ${p.nama} ${p.batas_bayar ? 'batal karena waktu bayarnya habis' : 'sudah dibatalkan'}.` : `Pesanan ${p.nama} sekarang ${statusBayar(p).toLowerCase()}.`) : '',
       alasan ? `${pesanGalat(alasan)}${nama.value ? ' Nama dan nomornya masih tersimpan di formulir.' : ''}` : '',
     ].filter(Boolean);
     if (berita.length) kabar(berita.join(' '));
@@ -321,12 +345,18 @@ export function pasangJadwal(induk: Induk) {
         terbuka = null;
         kabar(`Pesanan ${p.nama} dibatalkan.`);
       } else {
+        if (aksi === 'lunas' && !p.lunas) p.metode = 'tempat'; // sama dengan ubah_pesanan() di database
         p.lunas = aksi === 'lunas';
+        p.batas_bayar = null;
         kabar(p.lunas ? 'Ditandai lunas.' : 'Ditandai belum lunas.');
       }
     } catch (galat) {
       const kode = induk.tolak(galat);
-      if (kode === 'SUDAH_BATAL' || kode === 'BAYAR_HABIS') p.status = 'batal'; // supaya kabarnya tidak tertimpa saat dimuat ulang
+      if (kode === 'SUDAH_BATAL' || kode === 'BAYAR_HABIS') {
+        // Supaya kabarnya tidak tertimpa saat dimuat ulang.
+        p.status = 'batal';
+        if (kode === 'SUDAH_BATAL') p.batas_bayar = null;
+      }
       if (kode) kabar(kode === 'LAYANAN_MATI' ? 'Belum ada balasan, jadi belum pasti tersimpan. Coba lagi, itu aman.' : pesanGalat(kode));
     } finally {
       tombol.removeAttribute('aria-disabled');
@@ -406,7 +436,7 @@ export function pasangJadwal(induk: Induk) {
   el('d-batal').addEventListener('click', async () => {
     const p = pesananTerbuka();
     if (!p || mengirim) return;
-    const ya = await tanyakan(el('d-yakin'), `Batalkan pesanan ${p.nama}? Pesanan yang batal tidak bisa diaktifkan lagi.${p.lunas ? ' Pesanan ini sudah lunas, jadi uangnya perlu Anda kembalikan sendiri.' : ''}`);
+    const ya = await tanyakan(el('d-yakin'), `Batalkan pesanan ${p.nama}? Pesanan yang batal tidak bisa diaktifkan lagi.${peringatanUang(p)}`);
     el('d-batal').focus();
     if (ya && terbuka === p.id) ubah('batal', el('d-batal'));
   });

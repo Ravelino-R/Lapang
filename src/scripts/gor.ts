@@ -1,4 +1,4 @@
-import { GalatLapang, jadwal, lihatPesanan, pantau, pesan, type Jadwal } from '../lib/api';
+import { GalatLapang, jadwal, lihatPesanan, pantau, pesan, type Jadwal, type Metode } from '../lib/api';
 import { alasanLepas, bertumpuk, kunciPesanan, tandaPesanan, totalPilihan, type Kunci } from '../lib/jadwal.mjs';
 import { ketuk, type Pilihan } from '../lib/pilihan.mjs';
 import { jam, namaSah, pesanGalat, rapikanWa, rupiah } from '../lib/teks.mjs';
@@ -27,6 +27,9 @@ let urutan = 0;
 let terpasang = 0;
 
 const kabar = (teks: string) => (el('kabar').textContent = teks);
+const metode = (): Metode => (data?.bayar_online ? (form.elements.namedItem('metode') as RadioNodeList).value as Metode : 'tempat');
+const labelKirim = () => (metode() === 'online' ? 'Pesan dan bayar' : 'Kirim pesanan');
+const tandaKini = (p: Pilihan) => tandaPesanan(hari, p, metode());
 
 function sambungan(teks: string, bisaUlang = false) {
   el('sambungan').textContent = teks;
@@ -36,6 +39,12 @@ function sambungan(teks: string, bisaUlang = false) {
 
 const gambarTanggal = () =>
   gambarDeret(el('tanggal'), Array.from({ length: 14 }, (_, i) => tambahHari(pertama, i)), hari);
+
+function gambarCara() {
+  el('cara').hidden = !data?.bayar_online;
+  el('cara-bantuan').textContent = metode() === 'online' ? 'QR atau transfer bank. Simulasi, tanpa uang sungguhan.' : 'Bayar langsung di GOR saat datang.';
+  if (!mengirim) el('kirim').textContent = labelKirim();
+}
 
 function gambarRingkas() {
   const dipilih = data && pilihan;
@@ -55,15 +64,16 @@ function gambarRingkas() {
 
 function gambar() {
   gambarRingkas();
+  gambarCara();
   if (!data) return;
   el('nama-gor').textContent = data.nama;
-  el('info-gor').textContent = `Badminton, buka ${jam(data.jam_buka)} sampai ${jam(data.jam_tutup)}. Bayar di tempat.`;
+  el('info-gor').textContent = `Badminton, buka ${jam(data.jam_buka)} sampai ${jam(data.jam_tutup)}. Bayar ${data.bayar_online ? 'sekarang (simulasi) atau ' : ''}di tempat.`;
   document.title = `${data.nama} | Lapang`;
   gambarJadwal(data, pilihan);
   const basi = data.tanggal !== hari;
   el('jadwal').classList.toggle('basi', basi);
   el('jadwal').inert = basi || mengirim;
-  el('tanggal').inert = mengirim;
+  el('tanggal').inert = el('cara').inert = mengirim;
 }
 
 /** Melepas pilihan karena keadaannya berubah, bukan karena pemesan. Isian nama dan nomor dibiarkan. */
@@ -130,7 +140,7 @@ async function muat() {
     terpasang = nomor;
     data = baru;
     sambungan('');
-    if (masuk && pilihan && tandaPesanan(hari, pilihan) === ragu.tanda) return pindah(ragu.token);
+    if (masuk && pilihan && tandaKini(pilihan) === ragu.tanda) return pindah(ragu.token);
     if (masuk && ragu === belumPasti) kabarkanSudahMasuk(ragu, masuk);
     const alasan = pilihan && alasanLepas(data, pilihan, tercatat?.tanda);
     if (alasan) lepas(pesanGalat(alasan));
@@ -186,7 +196,7 @@ function segarkan() {
 
 function bukaForm() {
   if (!pilihan) return;
-  kunci = kunciPesanan([belumPasti, kunci], tandaPesanan(hari, pilihan), () => crypto.randomUUID());
+  kunci = kunciPesanan([belumPasti, kunci], tandaKini(pilihan), () => crypto.randomUUID());
   form.hidden = false;
   gambarRingkas();
   nama.focus();
@@ -206,7 +216,7 @@ function gagalKirim(kodeGalat: string) {
   if (kodeGalat === 'GOR_TIDAK_ADA') return akhiri();
   if (kodeGalat === 'LAYANAN_MATI') {
     belumPasti ??= kunci;
-    return kabar('Belum ada balasan, jadi pesanan Anda mungkin sudah masuk. Tekan "Kirim pesanan" lagi. Itu aman, pesanannya tidak akan dobel.');
+    return kabar(`Belum ada balasan, jadi pesanan Anda mungkin sudah masuk. Tekan "${labelKirim()}" lagi. Itu aman, pesanannya tidak akan dobel.`);
   }
   if (TIDAK_BISA_DIPESAN.includes(kodeGalat)) {
     // Server memeriksa token lebih dulu, jadi token yang baru dikirim ini pasti belum tercatat.
@@ -223,21 +233,23 @@ async function kirim() {
   if (mengirim) return;
   if (!pilihan) return kabar('Pilih jam kosong dulu di jadwal.');
   if (!isianSah()) return;
-  const tanda = tandaPesanan(hari, pilihan);
-  const isi = { lapangan: pilihan.lapanganId, tanggal: hari, mulai: pilihan.mulai, selesai: pilihan.selesai, nama: nama.value, wa: wa.value };
+  const tanda = tandaKini(pilihan);
+  const isi = { lapangan: pilihan.lapanganId, tanggal: hari, mulai: pilihan.mulai, selesai: pilihan.selesai, nama: nama.value, wa: wa.value, metode: metode() };
   mengirim = true;
   kabar('');
   el('kirim').textContent = 'Mengirim…';
   el('kirim').setAttribute('aria-disabled', 'true');
   gambar();
   let kodeGalat = '';
+  let lama: Kunci | null = null; // pesanan lain yang belum pasti tercatat
   try {
     // Pesanan lain yang belum pasti diperiksa dulu, supaya tidak menjadi dua pesanan tanpa disadari.
-    const lama = belumPasti && belumPasti.tanda !== tanda ? belumPasti : null;
+    lama = belumPasti && belumPasti.tanda !== tanda ? belumPasti : null;
     const masuk = lama && (await statusPesanan(lama));
     if (masuk) {
-      kabarkanSudahMasuk(lama, masuk);
-      kabar('Pilihan yang sekarang belum dikirim. Tekan "Kirim pesanan" lagi bila tetap ingin memesannya.');
+      kabarkanSudahMasuk(lama!, masuk);
+      const sama = masuk === 'aktif' && bertumpuk(lama!.tanda, tanda); // misalnya hanya cara bayarnya yang diganti
+      kabar(sama ? pesanGalat('JAM_SENDIRI') : `Pilihan yang sekarang belum dikirim. Tekan "${labelKirim()}" lagi bila tetap ingin memesannya.`);
     } else {
       if (lama) belumPasti = null;
       kunci = kunciPesanan([belumPasti, kunci], tanda, () => crypto.randomUUID());
@@ -247,6 +259,11 @@ async function kirim() {
   } catch (galat) {
     if (!(galat instanceof GalatLapang)) throw galat;
     kodeGalat = galat.kode;
+    // Hanya cara bayarnya yang diganti: pengiriman sebelumnya bisa tiba terlambat dan mengisi jam ini.
+    if (kodeGalat === 'JAM_TERISI' && lama && bertumpuk(lama.tanda, tanda)) {
+      const status = await statusPesanan(lama).catch(() => null);
+      if (status) kabarkanSudahMasuk(lama, status);
+    }
     if (kodeGalat === 'JAM_TERISI' && tercatat && bertumpuk(tercatat.tanda, tanda)) {
       const status = await statusPesanan(tercatat).catch(() => 'aktif');
       if (status === 'aktif') kodeGalat = 'JAM_SENDIRI';
@@ -254,7 +271,6 @@ async function kirim() {
     }
   }
   mengirim = false;
-  el('kirim').textContent = 'Kirim pesanan';
   el('kirim').removeAttribute('aria-disabled');
   gambar();
   if (kodeGalat) gagalKirim(kodeGalat);
@@ -280,6 +296,7 @@ el('tutup').addEventListener('click', () => {
   if (pilihan) el('pesan').focus();
   else el('kabar').focus({ preventScroll: true });
 });
+el('cara').addEventListener('change', gambarCara);
 form.addEventListener('submit', (e) => {
   e.preventDefault();
   kirim();

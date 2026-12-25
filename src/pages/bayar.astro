@@ -1,0 +1,31 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Istirahat from '../components/Istirahat.astro';
+import Kok from '../components/Kok.astro';
+import Simulasi from '../components/Simulasi.astro';
+import '../styles/bayar.css';
+---
+<Layout judul="Dompet Main-main" desk="Dompet rekaan untuk mencoba membayar pesanan. Tanpa uang sungguhan." rahasia polos>
+  <div class="dompet" id="utama" data-tampilan aria-busy="true">
+    <p class="merek"><span class="koin"><Kok /></span> Dompet Main-main</p>
+    <Simulasi />
+    <h1 id="judul" tabindex="-1">Memuat tagihan…</h1>
+    <p id="teks"></p>
+    <div class="bon" id="bon" hidden>
+      <p class="jumlah"><span class="sr">Total </span><b id="b-total"></b></p>
+      <dl>
+        <div><dt>GOR</dt><dd id="b-gor"></dd></div>
+        <div><dt>Lapangan</dt><dd id="b-lapangan"></dd></div>
+        <div><dt>Tanggal</dt><dd id="b-tanggal"></dd></div>
+        <div><dt>Jam</dt><dd id="b-jam"></dd></div>
+      </dl>
+    </div>
+    <p id="sisa" hidden>Sisa waktu <b id="waktu"></b></p>
+    <p class="kabar" id="kabar" role="status"></p>
+    <button type="button" class="utama" id="bayar" hidden>Bayar</button>
+    <a class="kecil" id="kembali" hidden>Kembali ke pesanan</a>
+    <p class="sr" id="suara" role="status"></p>
+  </div>
+  <Istirahat />
+</Layout>
+<script>import '../scripts/bayar';</script>

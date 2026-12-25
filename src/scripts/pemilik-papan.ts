@@ -1,4 +1,5 @@
 import type { Gor } from '../lib/api';
+import { statusBayar } from '../lib/bayar.mjs';
 import type { papanHari, Petak } from '../lib/hari.mjs';
 import type { Pilihan } from '../lib/pilihan.mjs';
 import { jam, ribu, rupiah } from '../lib/teks.mjs';
@@ -21,7 +22,7 @@ function isiPesanan(p: HTMLElement, { jam: j, pesanan }: Petak, lapangan: string
     return;
   }
   const isi = papan.isi(p, null, true);
-  const ket = lunas ? 'Lunas' : 'Belum lunas';
+  const ket = statusBayar(pesanan!);
   if (isi.textContent !== nama + ket) isi.replaceChildren(buat('b', '', nama), buat('small', '', ket));
   isi.className = lunas ? 'isian' : 'isian belum';
   isi.style.setProperty('--lama', String(jam_selesai - jam_mulai));

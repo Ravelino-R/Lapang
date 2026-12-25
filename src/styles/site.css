@@ -52,7 +52,8 @@ a { color: inherit; text-underline-offset: .2em; }
 .depan, .belakang { grid-column: 1 / -1; padding: 1.5rem calc(var(--tepi) + 1rem); }
 .depan { display: grid; align-content: center; gap: 1rem; border-bottom: var(--garis-tebal) solid var(--garis); }
 .depan h1 { font-size: clamp(4rem, 19vw, 6rem); letter-spacing: -.035em; line-height: .9; }
-.depan p { max-width: 24ch; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 550; line-height: 1.25; text-wrap: pretty; }
+.depan .ajakan { max-width: 64ch; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); font-weight: 500; }
+.depan p:not(.ajakan) { max-width: 24ch; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 550; line-height: 1.25; text-wrap: pretty; }
 .kotak { position: relative; grid-column: 2; min-height: 10rem; padding: 1rem; border: 0; display: grid; align-content: end; background: #fff; color: var(--tinta);
   font-size: clamp(1.375rem, 3.2vw, 2.25rem); font-weight: 800; line-height: 1.05; letter-spacing: -.015em; text-align: left; transition: background-color .15s; }
 .kotak:hover { background: var(--hijau-pudar); }
@@ -139,6 +140,15 @@ input::placeholder { color: #5b746d; opacity: 1; }
 .galat:not(:empty) + .bantuan { display: none; }
 form .aksi { margin-top: 1rem; }
 form .utama { flex: 1; }
+/* Cara bayar: dua pilihan bersebelahan, dan yang terpilih putih seperti petak jadwal. */
+.cara { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; min-width: 0; margin: .75rem 0 0; padding: 0; border: 0; }
+.cara legend { padding: 0 0 .25rem; font-weight: 600; }
+.cara label { display: flex; align-items: center; gap: .5rem; min-height: 3rem; margin: 0; padding: .25rem .625rem; border: 2px solid var(--papan-pudar); border-radius: 6px; line-height: 1.15; cursor: pointer; }
+.cara label:has(:checked) { border-color: #fff; background: #fff; color: var(--tinta); }
+.cara label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.cara input { flex: none; width: 1.25rem; min-height: 1.25rem; height: 1.25rem; margin: 0; }
+.cara input:focus-visible { outline: none; }
+.cara .bantuan { grid-column: 1 / -1; margin: 0; }
 
 /* Pesanan: selembar petak putih di atas karpet lapangan. */
 .pesanan { max-width: 38rem; margin: auto; padding: 1.5rem 1rem; }
@@ -160,6 +170,27 @@ dl div:last-child b { font-size: 1.5rem; font-weight: 800; }
 .pesanan .kabar:not(:empty) { margin-top: 1rem; }
 .pesanan input { margin-top: .5rem; }
 #aksi { margin-top: 1.25rem; }
+
+/* Tagihan. Di HP tombol dompet lebih dulu, karena layar sendiri tidak bisa dipindai; di layar lebar QR yang memimpin. */
+.simulasi { justify-self: start; padding: .1875rem .625rem; border: 2px solid; border-radius: 6px; font-size: .9375rem; font-weight: 700; line-height: 1.3; }
+.tagihan { display: grid; gap: 1rem; margin-bottom: 2.25rem; }
+.tempo { font-size: 1.375rem; font-weight: 550; line-height: 1.2; }
+.tempo b { font-weight: 800; white-space: nowrap; }
+.dompet-ini { display: grid; gap: .75rem; }
+.qr { order: 1; position: relative; width: min(100%, 17rem); padding: .5rem; border: 4px solid var(--hijau); border-radius: 6px; background: #fff; color: var(--hijau-isi); }
+.qr svg { display: block; width: 100%; }
+.qr > .kok { position: absolute; inset: 0; width: 12%; margin: auto; animation: none; }
+.transfer { order: 2; padding-top: 1rem; border-top: 3px solid var(--garis); }
+.transfer h2 { margin: 0 0 .25rem; font-size: 1.1875rem; font-weight: 750; line-height: 1.2; }
+.transfer h2 span { white-space: nowrap; }
+.transfer dl div { padding: .125rem 0; }
+.transfer dl div:last-child { margin: 0; }
+.transfer .kecil { margin-left: -.75rem; }
+.batas { order: 3; color: var(--redup); }
+.diterima { display: flex; align-items: center; gap: .875rem; margin-bottom: 2.25rem; padding: 1rem 1.25rem; border-radius: 6px; background: var(--hijau); color: #fff; }
+.diterima svg { flex: none; width: 2.5rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.diterima b { display: block; font-size: 1.5rem; font-weight: 800; line-height: 1.15; }
+.lepas { display: grid; justify-items: start; gap: 1rem; margin-bottom: 2.25rem; font-size: 1.1875rem; }
 @media (max-width: 479px) { #batal { margin-left: -.75rem; } }
 .yakin { margin-top: 1rem; padding: 1rem; border: 2px solid var(--tinta); border-radius: 6px; }
 .yakin p { margin-bottom: .75rem; font-weight: 650; }
@@ -175,11 +206,12 @@ figcaption { margin-top: .5rem; color: var(--redup); }
   .atas, .bawah { padding-inline: max(2rem, calc((100vw - 72rem) / 2)); }
   .bawah { padding-bottom: 1rem; }
   .beranda { padding: 2rem 2rem 0; }
-  .depan p { max-width: 34ch; }
+  .depan p:not(.ajakan) { max-width: 34ch; }
   .kotak { padding: 1.5rem 1rem; }
   .kotak .kok { top: 1.5rem; }
   .isi { display: grid; grid-template-columns: 21rem minmax(0, 1fr); gap: 0 3rem; max-width: 76rem; margin: auto; padding: 2rem 2rem 3rem; align-items: start; }
-  .samping { position: sticky; top: 2rem; }
+  /* Bila formulirnya lebih tinggi dari layar, tombol kirimnya tetap bisa dicapai. */
+  .samping { position: sticky; top: 1rem; max-height: calc(100svh - 2rem); overflow-y: auto; scrollbar-width: thin; margin: -.25rem; padding: .25rem; }
   .kepala { padding: 0 0 1rem; }
   .kepala h1 { font-size: 3rem; }
   .tanggal { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 0 1.5rem; }
@@ -192,5 +224,10 @@ figcaption { margin-top: .5rem; color: var(--redup); }
   .total { display: block; margin: 0; }
   .pesanan, .tutup { padding-top: 3rem; }
   .pesanan h1, .tutup h1 { font-size: 3rem; }
+  .tagihan { grid-template-columns: 17rem 1fr; gap: 1rem 2rem; }
+  .tagihan > * { grid-column: 2; }
+  .tempo, .tagihan .simulasi, .batas { grid-column: 1 / -1; }
+  .dompet-ini p { order: -1; }
+  .qr { order: 0; grid-column: 1; grid-row: 3 / span 2; align-self: start; }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

@@ -37,7 +37,7 @@ const GALAT = {
   PESANAN_TIDAK_ADA: 'Pesanan tidak ditemukan. Periksa lagi kode bookingnya.',
   TIDAK_BISA_BATAL: 'Pesanan yang sudah lunas atau sudah mulai tidak bisa dibatalkan. Hubungi pengelola GOR.',
   METODE_TIDAK_SAH: 'Pilih cara bayarnya: bayar sekarang atau bayar di tempat.',
-  BAYAR_ONLINE_TIDAK_ADA: 'GOR ini hanya menerima bayar di tempat. Pilih "Bayar di tempat", lalu pesan lagi.',
+  BAYAR_ONLINE_TIDAK_ADA: 'GOR ini hanya menerima bayar di tempat. Kirim lagi pesanannya bila mau membayar di tempat.',
   BAYAR_TIDAK_ADA: 'Kode bayar ini tidak berlaku. Buka halaman pesanan untuk melihat keadaannya.',
   BAYAR_HABIS: 'Batas waktu bayarnya sudah lewat dan jamnya dilepas. Pesan lagi bila jamnya masih kosong.',
   BAYAR_BATAL: 'Pesanan ini sudah dibatalkan, jadi tidak perlu dibayar. Pesan lagi bila masih ingin main.',

@@ -1,0 +1,26 @@
+/* Dompet Main-main: aplikasi lain di dunia yang sama. Dompet kain biru berjahit, dengan selembar tagihan di sakunya. */
+body { background: var(--biru-pudar); }
+.dompet { position: relative; display: grid; align-content: start; gap: 1rem; width: min(100% - 1.5rem, 26rem); margin: 1.25rem auto 0; padding: 1.5rem; border-radius: 1.5rem; background: var(--biru); color: #fff; }
+.dompet::before { content: ''; position: absolute; inset: .5rem; border: 2px dashed rgb(255 255 255 / .55); border-radius: 1.0625rem; pointer-events: none; }
+.dompet > * { position: relative; }
+.dompet :focus-visible { outline-color: #fff; }
+.merek { display: flex; align-items: center; gap: .625rem; font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+.koin { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #fff; }
+.koin .kok { width: 1.25rem; animation: none; }
+.dompet .simulasi { justify-self: start; }
+.dompet h1 { margin-top: .5rem; font-size: 1.875rem; }
+#teks { font-size: 1.125rem; text-wrap: pretty; }
+#teks:empty, .dompet .kabar:empty { display: none; }
+.bon { padding: 1.25rem; border-radius: 4px; background: #fff; color: var(--tinta); }
+.bon dl div, .bon dl div:last-child { grid-template-columns: 5.5rem 1fr; align-items: baseline; margin: 0; padding: .1875rem 0; }
+.jumlah { margin-bottom: .75rem; padding-bottom: .75rem; border-bottom: 2px dashed #8aa39b; font-size: 2.5rem; line-height: 1; }
+.jumlah b { font-weight: 800; letter-spacing: -.02em; }
+/* Capnya hanya hiasan; judulnya sudah menyebut lunas. */
+[data-keadaan=berhasil] .bon::after, [data-keadaan=lunas] .bon::after { content: 'Lunas' / ''; display: block; width: max-content; margin: 0 0 0 auto; padding: 0 .5rem; border: 3px solid; border-radius: 6px; color: var(--hijau); font-size: 1.375rem; font-weight: 800; transform: rotate(-9deg); }
+[data-keadaan=habis] .bon, [data-keadaan=batal] .bon, [data-keadaan=GOR_TIDAK_ADA] .bon, [data-keadaan=BAYAR_ONLINE_TIDAK_ADA] .bon { background: var(--biru-pudar); }
+#sisa b { font-size: 1.25rem; font-weight: 800; }
+.dompet .utama { width: 100%; min-height: 3.5rem; font-size: 1.25rem; }
+.dompet .utama:hover { background: var(--biru-pudar); }
+.dompet .kecil { justify-self: center; }
+.dompet ::selection { background: #fff; color: var(--biru); }
+@media (min-width: 860px) { .dompet { margin-top: 3rem; padding: 2rem; } }

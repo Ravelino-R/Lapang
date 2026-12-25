@@ -2,12 +2,40 @@
 import Layout from '../layouts/Layout.astro';
 import Istirahat from '../components/Istirahat.astro';
 import Kok from '../components/Kok.astro';
+import Simulasi from '../components/Simulasi.astro';
 import { url } from '../site';
 ---
 <Layout judul="Pesanan" desk="Rincian pesanan lapangan badminton." rahasia>
   <section class="pesanan" id="utama" data-tampilan aria-busy="true">
     <h1 id="judul" tabindex="-1">Memuat pesanan…</h1>
+    <p class="sr" id="suara" role="status"></p>
     <div id="rinci" hidden>
+      <section class="tagihan" id="tagihan" aria-label="Cara membayar" hidden>
+        <p class="tempo">Bayar <b id="t-total"></b> dalam <b id="waktu"></b></p>
+        <Simulasi />
+        <div class="qr"><div id="qr"></div><Kok /></div>
+        <div class="dompet-ini">
+          <a class="utama gelap" id="ke-dompet">Buka Dompet Main-main</a>
+          <p>Pindai QR ini dengan HP lain, atau buka langsung di perangkat ini. Halaman ini berubah sendiri begitu lunas.</p>
+        </div>
+        <div class="transfer">
+          <h2>Atau transfer ke <span>Bank Main-main</span></h2>
+          <dl>
+            <div><dt>Rekening</dt><dd>KOK-21-MAIN</dd></div>
+            <div><dt>Jumlah</dt><dd id="t-jumlah"></dd></div>
+          </dl>
+          <a class="kecil" id="ke-transfer">Transfer lewat Dompet Main-main</a>
+        </div>
+        <p class="batas">Lewat batas waktu, pesanan batal dan jamnya bisa dipesan orang lain.</p>
+      </section>
+      <section class="diterima" id="diterima" aria-label="Pembayaran" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12.5 5.5 5.5L20 6.5" /></svg>
+        <p><b>Lunas <span id="l-total"></span></b> Simulasi, tanpa uang sungguhan</p>
+      </section>
+      <section class="lepas" id="lepas" aria-label="Waktu bayar habis" hidden>
+        <p>Pesanan ini batal dan jamnya dilepas. Pesan lagi bila jamnya masih kosong.</p>
+        <a class="utama gelap" id="pesan-lagi">Pesan lagi</a>
+      </section>
       <div class="karpet" id="karpet">
         <div class="lembar">
           <Kok />

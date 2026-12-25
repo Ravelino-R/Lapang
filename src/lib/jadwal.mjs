@@ -35,8 +35,11 @@ export function alasanLepas(jadwal, pilihan, milik) {
 /** @param {Jadwal} jadwal @param {Pilihan} pilihan */
 export const totalPilihan = (jadwal, pilihan) => jamPilihan(jadwal, pilihan).reduce((n, j) => n + j.harga, 0);
 
-/** @param {string} tanggal @param {Pilihan} pilihan */
-export const tandaPesanan = (tanggal, { lapanganId, mulai, selesai }) => [tanggal, lapanganId, mulai, selesai].join('|');
+/**
+ * Cara bayar ikut, karena server menyimpan cara bayar pertama yang dikirim dengan satu token.
+ * @param {string} tanggal @param {Pilihan} pilihan @param {import('./api').Metode} [metode]
+ */
+export const tandaPesanan = (tanggal, { lapanganId, mulai, selesai }, metode = 'tempat') => [tanggal, lapanganId, mulai, selesai, metode].join('|');
 
 /** Apakah dua pesanan memakai jam yang sama di lapangan dan tanggal yang sama. @param {string} a @param {string} b */
 export function bertumpuk(a, b) {

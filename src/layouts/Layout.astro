@@ -2,22 +2,22 @@
 import '@fontsource-variable/sofia-sans/wght.css';
 import '../styles/site.css';
 import { url } from '../site';
-interface Props { judul: string; desk: string; rahasia?: boolean; beranda?: boolean }
-const { judul, desk, rahasia = false, beranda = false } = Astro.props;
+interface Props { judul: string; desk: string; rahasia?: boolean; /** Tanpa kepala situs, dan judulnya apa adanya. */ polos?: boolean }
+const { judul, desk, rahasia = false, polos = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="id">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{beranda ? judul : `${judul} | Lapang`}</title>
+    <title>{polos ? judul : `${judul} | Lapang`}</title>
     <meta name="description" content={desk} />
     <meta name="theme-color" content="#0b2a21" />
     {rahasia && <meta name="robots" content="noindex" />}
     <link rel="icon" href={url('favicon.svg')} type="image/svg+xml" />
   </head>
   <body>
-    {!beranda && (
+    {!polos && (
       <header class="atas">
         <a href={url()}>Lapang</a>
         <slot name="atas"><p>Demo. GOR contoh hanya 24 jam.</p></slot>

@@ -35,6 +35,12 @@ import Kok from '../components/Kok.astro';
           </label>
           <p class="galat" id="wa-galat"></p>
           <p class="bantuan" id="wa-bantuan">Ini demo, nomor rekaan juga boleh.</p>
+          <fieldset class="cara" id="cara" hidden>
+            <legend>Cara bayar</legend>
+            <label><input type="radio" name="metode" value="online" aria-describedby="cara-bantuan" checked /> Bayar sekarang</label>
+            <label><input type="radio" name="metode" value="tempat" aria-describedby="cara-bantuan" /> Bayar di tempat</label>
+            <p class="bantuan" id="cara-bantuan"></p>
+          </fieldset>
           <div class="aksi">
             <button class="utama" id="kirim">Kirim pesanan</button>
             <button type="button" class="kecil" id="tutup">Tutup</button>

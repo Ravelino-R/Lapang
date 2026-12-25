@@ -61,6 +61,8 @@ export type PesananHari = {
   metode: Metode;
   status: 'aktif' | 'batal';
   lunas: boolean;
+  /** Terisi selama menunggu bayar, dan tetap terisi bila batal karena waktunya habis. */
+  batas_bayar: string | null;
 };
 
 export type IsiPesanan = { lapangan: string; tanggal: string; mulai: number; selesai: number; nama: string; wa: string };
@@ -280,7 +282,7 @@ export const pesananHari = async (tanggal: string) =>
   ambil<PesananHari[]>(
     klien()
       .from('pesanan')
-      .select('id, kode, lapangan_id, jam_mulai, jam_selesai, nama, wa, total, asal, metode, status, lunas')
+      .select('id, kode, lapangan_id, jam_mulai, jam_selesai, nama, wa, total, asal, metode, status, lunas, batas_bayar')
       .eq('tanggal', tanggal)
       .order('jam_mulai'),
   );
