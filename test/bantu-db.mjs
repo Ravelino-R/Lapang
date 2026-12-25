@@ -35,14 +35,16 @@ const pemanggil = (/** @type {(teks: string, args?: unknown[]) => Promise<any[]>
 });
 
 /** @typedef {Awaited<ReturnType<typeof buatDb>>} Db */
-export async function buatDb() {
+export async function buatDb(berkas = ['0001_tabel.sql', '0002_fungsi.sql', '0004_bayar.sql']) {
   const pg = new PGlite({ extensions: { btree_gist } });
   await pg.exec(TIRUAN);
-  for (const nama of ['0001_tabel.sql', '0002_fungsi.sql']) await pg.exec(await migrasi(nama));
+  const pasang = async (/** @type {string} */ nama) => void (await pg.exec(await migrasi(nama)));
+  for (const nama of berkas) await pasang(nama);
 
   const admin = pemanggil(async (teks, args) => (await pg.query(teks, args)).rows);
   return {
     ...admin,
+    pasang,
     /** Pemanggil dengan peran dan pengguna itu, satu transaksi tiap panggilan seperti PostgREST. */
     sebagai: (/** @type {'anon' | 'authenticated'} */ peran, /** @type {string} */ uid = '') =>
       pemanggil((teks, args) =>

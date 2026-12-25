@@ -47,11 +47,11 @@ async function uji(pemilik, tamu) {
   const besok = tambahHari(hariIni(), 1);
   const jadwal = await wajib('Jadwal', tamu.rpc('jadwal', { p_kode: kode, p_tanggal: besok }));
   const lapangan = jadwal.lapangan[0];
-  const [jamRebutan, jamUlang] = lapangan.jam.filter((j) => j.keadaan === 'kosong').map((j) => j.jam);
-  const pesan = (klien, token, jam, nama) =>
+  const [jamRebutan, jamUlang, ...jamBayar] = lapangan.jam.filter((j) => j.keadaan === 'kosong').map((j) => j.jam);
+  const pesan = (klien, token, jam, nama, metode) =>
     klien.rpc('pesan', {
       p_kode: kode, p_token: token, p_lapangan: lapangan.id, p_tanggal: besok,
-      p_mulai: jam, p_selesai: jam + 1, p_nama: nama, p_wa: '0812 0000 0000',
+      p_mulai: jam, p_selesai: jam + 1, p_nama: nama, p_wa: '0812 0000 0000', p_metode: metode,
     });
   const jumlahDiJam = async (jam) =>
     (await wajib('Hitung pesanan', pemilik.from('pesanan').select('id')
@@ -95,6 +95,24 @@ async function uji(pemilik, tamu) {
     !galatUlang && kodeUlang.size === 1 && tercatatUlang === 1,
     `5 permintaan dengan token sama: ${kodeUlang.size} kode, ${tercatatUlang} pesanan${galatUlang ? `, galat: ${galatUlang}` : ''}`,
   );
+
+  // Pembayaran berebut dengan pembatalan: salah satu menang, dan semua balasan harus cocok dengan pemenangnya.
+  const akhir = [];
+  let cocok = true;
+  for (const jam of jamBayar.slice(0, 5)) {
+    const t = crypto.randomUUID();
+    const { kode_bayar: p_kode } = await wajib('Pesan online', pesan(tamu, t, jam, 'Pembayar', 'online'));
+    const [batal, ...bayar] = await Promise.all([
+      klienBaru().rpc('batalkan_pesanan', { p_token: t }),
+      ...Array.from({ length: 3 }, () => klienBaru().rpc('bayar_simulasi', { p_kode })),
+    ]);
+    const { keadaan } = await wajib('Lihat bayar', tamu.rpc('lihat_bayar', { p_kode }));
+    akhir.push(keadaan);
+    cocok &&= keadaan === 'lunas'
+      ? batal.error?.message === 'TIDAK_BISA_BATAL' && bayar.every((b) => b.data?.keadaan === 'lunas')
+      : keadaan === 'batal' && !batal.error && bayar.every((b) => b.error?.message === 'BAYAR_BATAL');
+  }
+  lapor(cocok && akhir.length > 0, `Bayar berebut dengan batal: ${akhir.join(', ')}`);
 }
 
 if (!url || !kunci) {

@@ -8,11 +8,14 @@ export type Jadwal = {
   nama: string;
   tanggal: string;
   libur: boolean;
+  bayar_online: boolean;
   jam_buka: number;
   jam_tutup: number;
   lapangan: { id: string; nama: string; jam: JamJadwal[] }[];
 };
 export type JamJadwal = { jam: number; harga: number; keadaan: 'kosong' | 'terisi' | 'lewat' };
+
+export type Metode = 'tempat' | 'online';
 
 export type Pesanan = {
   kode: string;
@@ -27,6 +30,22 @@ export type Pesanan = {
   status: 'aktif' | 'batal';
   lunas: boolean;
   bisa_batal: boolean;
+  metode: Metode;
+  kode_bayar: string | null;
+  /** Menurut server. 0 = batal karena waktu bayarnya habis, null = tidak ada batas. */
+  sisa_detik: number | null;
+};
+
+/** Yang boleh dilihat siapa pun yang memindai QR. `sisa_detik` null bila sudah lunas atau dibatalkan. */
+export type Bayar = {
+  gor: string;
+  lapangan: string;
+  tanggal: string;
+  mulai: number;
+  selesai: number;
+  total: number;
+  keadaan: 'menunggu' | 'lunas' | 'habis' | 'batal';
+  sisa_detik: number | null;
 };
 
 export type PesananHari = {
@@ -39,6 +58,7 @@ export type PesananHari = {
   wa: string | null;
   total: number;
   asal: 'online' | 'telepon';
+  metode: Metode;
   status: 'aktif' | 'batal';
   lunas: boolean;
 };
@@ -118,11 +138,15 @@ const isiPesanan = (isi: IsiPesanan) => ({
 });
 
 /** Aman diulang dengan token yang sama: pesanannya tetap satu. */
-export const pesan = (kode: string, token: string, isi: IsiPesanan) =>
-  panggil<Pesanan>('pesan', { p_kode: kode, p_token: token, ...isiPesanan(isi) });
+export const pesan = (kode: string, token: string, isi: IsiPesanan & { metode?: Metode }) =>
+  panggil<Pesanan>('pesan', { p_kode: kode, p_token: token, ...isiPesanan(isi), p_metode: isi.metode });
 
 export const lihatPesanan = (token: string) => panggil<Pesanan>('lihat_pesanan', { p_token: token });
 export const batalkanPesanan = (token: string) => panggil<Pesanan>('batalkan_pesanan', { p_token: token });
+
+export const lihatBayar = (kode: string) => panggil<Bayar>('lihat_bayar', { p_kode: kode });
+/** Hanya simulasi, tanpa uang. Aman diulang: lunasnya tetap sekali. */
+export const bayarSimulasi = (kode: string) => panggil<Bayar>('bayar_simulasi', { p_kode: kode });
 
 let penutupan: Promise<unknown> = Promise.resolve();
 
@@ -256,7 +280,7 @@ export const pesananHari = async (tanggal: string) =>
   ambil<PesananHari[]>(
     klien()
       .from('pesanan')
-      .select('id, kode, lapangan_id, jam_mulai, jam_selesai, nama, wa, total, asal, status, lunas')
+      .select('id, kode, lapangan_id, jam_mulai, jam_selesai, nama, wa, total, asal, metode, status, lunas')
       .eq('tanggal', tanggal)
       .order('jam_mulai'),
   );

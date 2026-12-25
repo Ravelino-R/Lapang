@@ -36,6 +36,12 @@ const GALAT = {
   PENUH: 'GOR contoh ini sudah penuh (200 pesanan). Buat demo baru untuk melanjutkan.',
   PESANAN_TIDAK_ADA: 'Pesanan tidak ditemukan. Periksa lagi kode bookingnya.',
   TIDAK_BISA_BATAL: 'Pesanan yang sudah lunas atau sudah mulai tidak bisa dibatalkan. Hubungi pengelola GOR.',
+  METODE_TIDAK_SAH: 'Pilih cara bayarnya: bayar sekarang atau bayar di tempat.',
+  BAYAR_ONLINE_TIDAK_ADA: 'GOR ini hanya menerima bayar di tempat. Pilih "Bayar di tempat", lalu pesan lagi.',
+  BAYAR_TIDAK_ADA: 'Kode bayar ini tidak berlaku. Buka halaman pesanan untuk melihat keadaannya.',
+  BAYAR_HABIS: 'Batas waktu bayarnya sudah lewat dan jamnya dilepas. Pesan lagi bila jamnya masih kosong.',
+  BAYAR_BATAL: 'Pesanan ini sudah dibatalkan, jadi tidak perlu dibayar. Pesan lagi bila masih ingin main.',
+  AKSI_TIDAK_SAH: 'Pesanan yang lunas online tidak bisa diubah menjadi belum lunas. Batalkan bila tidak jadi dipakai.',
   BUKAN_PEMILIK: 'Anda bukan pemilik GOR ini. Masuk dengan akun pemiliknya.',
   23514: 'Isiannya tidak diterima. Periksa lagi, lalu simpan ulang.', // constraint di database
   LAYANAN_MATI: 'Demo sedang istirahat karena layanannya tidak menjawab. Periksa internet Anda atau buka lagi nanti.',

@@ -166,3 +166,20 @@ test('hitungPesanan yang ditolak menjadi GalatLapang, bukan nol', async (t) => {
   const { api } = await siapkan(t, { pesanan: [[401, { code: '42501', message: 'x' }]] });
   await assert.rejects(api.hitungPesanan({ lapangan: 'x' }), galat(api, '42501'));
 });
+
+test('pesan mengirim metode hanya bila dipilih', async (t) => {
+  const { api } = await siapkan(t, {});
+  const kiriman = [];
+  t.mock.method(globalThis, 'fetch', async (alamat, { body }) => {
+    kiriman.push([new URL(String(alamat)).pathname.split('/').at(-1), JSON.parse(body)]);
+    return new Response('{}', { status: 200 });
+  });
+  const isi = { lapangan: 'l', tanggal: '2026-12-26', mulai: 9, selesai: 10, nama: 'Budi', wa: '0812' };
+  await api.pesan('k', 't', isi);
+  await api.pesan('k', 't', { ...isi, metode: 'online' });
+  assert.equal('p_metode' in kiriman[0][1], false);
+  assert.equal(kiriman[1][1].p_metode, 'online');
+  await api.lihatBayar('b');
+  await api.bayarSimulasi('b');
+  assert.deepEqual(kiriman.slice(2), [['lihat_bayar', { p_kode: 'b' }], ['bayar_simulasi', { p_kode: 'b' }]]);
+});

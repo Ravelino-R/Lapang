@@ -66,6 +66,7 @@ test('bentuk pesanan', async () => {
   assert.deepEqual(isi, {
     gor: 'GOR Uji', gor_kode: gor.kode, lapangan: 'Lap 1', tanggal: hari(1), mulai: 19, selesai: 21,
     nama: 'Budi Santoso', total: 180000, status: 'aktif', lunas: false, bisa_batal: true,
+    metode: 'tempat', kode_bayar: null, sisa_detik: null,
   });
   assert.deepEqual(await anon.rpc('lihat_pesanan', { p_token }), hasil);
   assert.equal((await barisPesanan(gor))[0].asal, 'online');
@@ -152,7 +153,7 @@ test('jadwal memuat harga dan keadaan tiap jam', async () => {
   const gor = await buatGor();
   await pesan(gor);
   const { lapangan, ...isi } = await anon.rpc('jadwal', { p_kode: gor.kode, p_tanggal: hari(1) });
-  assert.deepEqual(isi, { nama: 'GOR Uji', tanggal: hari(1), libur: false, jam_buka: 8, jam_tutup: 23 });
+  assert.deepEqual(isi, { nama: 'GOR Uji', tanggal: hari(1), libur: false, bayar_online: true, jam_buka: 8, jam_tutup: 23 });
   assert.deepEqual(lapangan.map((l) => [l.id, l.nama, l.jam.length]), [[gor.lap1, 'Lap 1', 15], [gor.lap2, 'Lap 2', 15]]);
   assert.deepEqual(lapangan[0].jam.slice(10, 14), [
     { jam: 18, harga: 80000, keadaan: 'kosong' },
@@ -471,7 +472,7 @@ test('hanya fungsi yang disebut di rancangan yang bisa dipanggil', async () => {
     (await db.sql(
       `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege($1, oid, 'execute') order by proname`,
       [peran])).map((f) => f.proname);
-  const umum = ['batalkan_pesanan', 'jadwal', 'lihat_pesanan', 'pesan'];
+  const umum = ['batalkan_pesanan', 'bayar_simulasi', 'jadwal', 'lihat_bayar', 'lihat_pesanan', 'pesan'];
   assert.deepEqual(await boleh('anon'), umum);
   assert.deepEqual(await boleh('authenticated'), [...umum, 'buat_demo', 'pesan_telepon', 'ringkasan', 'ubah_pesanan'].sort());
   await tanpaIzin(db.sebagai('authenticated', await db.penggunaBaru()).rpc('hapus_demo'));
