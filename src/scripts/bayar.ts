@@ -6,7 +6,7 @@ import { url } from '../site';
 import { muatUlangSaatKembali } from './demo';
 import { pesananAsal } from './kembali';
 import { pasangMundur, pasangSegar } from './segar';
-import { el, tampilkan, tampilkanMati, terlihat } from './tampilan';
+import { el, tampilkan, tampilkanMati, terlihat, tulis } from './tampilan';
 
 type Keadaan = Bayar['keadaan'] | 'berhasil' | 'BAYAR_TIDAK_ADA' | 'GOR_TIDAK_ADA' | 'BAYAR_ONLINE_TIDAK_ADA';
 
@@ -56,14 +56,13 @@ function gambar(baru: Keadaan) {
   el('kembali').className = menunggu ? 'kecil' : 'utama';
   el('bon').hidden = !data;
   if (data) {
-    const isi = {
+    tulis({
       'b-total': rupiah(data.total),
       'b-gor': data.gor,
       'b-lapangan': data.lapangan,
       'b-tanggal': labelTanggal(data.tanggal),
       'b-jam': `${jam(data.mulai)}–${jam(data.selesai)}`,
-    };
-    for (const [id, t] of Object.entries(isi)) el(id).textContent = t;
+    });
     if (!membayar) el('bayar').textContent = `Bayar ${rupiah(data.total)}`;
   }
   el('utama').removeAttribute('aria-busy');

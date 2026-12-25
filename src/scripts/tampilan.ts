@@ -9,6 +9,11 @@ export function buat(tag: string, kelas = '', teks = '') {
   return e;
 }
 
+/** Teks yang sama tidak ditulis ulang, supaya yang sedang diblok pengunjung tidak lepas tiap kali dimuat ulang. */
+export function tulis(isi: Record<string, string>) {
+  for (const [id, teks] of Object.entries(isi)) if (el(id).textContent !== teks) el(id).textContent = teks;
+}
+
 /** checkVisibility() belum ada di Safari sebelum 17.4. */
 export const terlihat = (e: Element) => e.getClientRects().length > 0;
 

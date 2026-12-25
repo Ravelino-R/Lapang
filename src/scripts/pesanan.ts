@@ -7,7 +7,7 @@ import { muatUlangSaatKembali } from './demo';
 import { ingatPesanan } from './kembali';
 import { gambarQr } from './qr';
 import { pasangMundur, pasangSegar } from './segar';
-import { el, salin, tampilkan, tampilkanMati, terlihat } from './tampilan';
+import { el, salin, tampilkan, tampilkanMati, terlihat, tulis } from './tampilan';
 
 type Keadaan = ReturnType<typeof keadaanPesanan>;
 
@@ -57,7 +57,7 @@ function gambar(p: Pesanan) {
   keadaan = baru;
   const batal = p.status === 'batal';
   const menunggu = baru === 'menunggu';
-  const isi = {
+  tulis({
     judul: JUDUL[baru],
     'p-kode': p.kode,
     'p-gor': p.gor,
@@ -71,8 +71,7 @@ function gambar(p: Pesanan) {
     't-total': rupiah(p.total),
     't-jumlah': rupiah(p.total),
     'l-total': rupiah(p.total),
-  };
-  for (const [id, teks] of Object.entries(isi)) el(id).textContent = teks;
+  });
   el('karpet').classList.toggle('batal', batal);
   for (const id of ['ke-jadwal', 'pesan-lagi']) el<HTMLAnchorElement>(id).href = `${url('gor/')}#${p.gor_kode}`;
   if (menunggu) gambarTagihan(p);
