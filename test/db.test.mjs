@@ -232,6 +232,15 @@ test('pemilik tidak bisa mengelola GOR yang kedaluwarsa', async () => {
   assert.equal((await barisPesanan(gor))[0].status, 'aktif');
 });
 
+test('pemilik GOR tetap bisa mengelola pesanannya', async () => {
+  const gor = await buatGor({ kedaluwarsa: null });
+  const p_senin = senin(hariIni());
+  const { id } = await sisipkan(gor, { tanggal: p_senin });
+  await gor.pemilik.rpc('ubah_pesanan', { p_id: id, p_aksi: 'lunas' });
+  assert.equal((await barisPesanan(gor))[0].lunas, true);
+  assert.partialDeepStrictEqual(await gor.pemilik.rpc('ringkasan', { p_senin }), { pendapatan: 80000, jumlah: 1 });
+});
+
 test('GOR contoh menerima paling banyak 200 pesanan', async () => {
   const isi = (gor, n) => db.sql(
     `insert into public.pesanan (gor_id, lapangan_id, tanggal, jam_mulai, jam_selesai, nama, total, asal, status)
