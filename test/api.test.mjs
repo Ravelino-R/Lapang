@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
-import { AuthClient } from '@supabase/supabase-js';
+import { AuthClient, SupabaseClient } from '@supabase/supabase-js';
 
 // Node menjalankan .ts langsung, tetapi import.meta.env hanya diisi oleh Astro; isi di sini saat api.ts dimuat.
 const env = JSON.stringify({ PUBLIC_SUPABASE_URL: 'http://lapang.test', PUBLIC_SUPABASE_KEY: 'sb_publishable_tes' });
@@ -63,6 +63,35 @@ test('sesi email tidak dibuang', async (t) => {
   assert.equal(hitung('logout') + hitung('signup'), 0);
   assert.equal(await api.buatDemo(), 'kode'); // masih masuk dengan sesi yang sama
   assert.equal(hitung('signup'), 0);
+});
+
+test('sesi email yang hilang di tengah jalan tidak diganti login anonim', async (t) => {
+  const { api, hitung } = await siapkan(t, { signup: [sesi(true)], buat_demo: [HILANG, [200, 'kode']] });
+  const [, { user }] = sesi(false);
+  t.mock.method(AuthClient.prototype, 'getSession', async () =>
+    ({ data: { session: hitung('buat_demo') ? null : { access_token: 'a', user } }, error: null }));
+  await assert.rejects(api.buatDemo(), galat(api, 'BUKAN_PEMILIK'));
+  assert.equal(hitung('signup'), 0);
+});
+
+test('gagal menutup saluran tidak menjadi galat lepas dan tidak menghalangi pantauan berikutnya', async (t) => {
+  const { api } = await siapkan(t, {});
+  const lepas = [];
+  const catat = (g) => lepas.push(g);
+  process.on('unhandledRejection', catat);
+  t.after(() => process.off('unhandledRejection', catat));
+  const saluran = { on: () => saluran, subscribe: t.mock.fn(() => saluran) };
+  t.mock.method(SupabaseClient.prototype, 'channel', () => saluran);
+  t.mock.method(SupabaseClient.prototype, 'removeChannel', async () => { throw new Error('putus'); });
+  const jeda = () => new Promise((lanjut) => setImmediate(lanjut));
+  const berhenti = api.pantau('k', () => {});
+  await jeda();
+  berhenti();
+  await jeda();
+  api.pantau('k', () => {});
+  await jeda();
+  assert.equal(saluran.subscribe.mock.callCount(), 2);
+  assert.deepEqual(lepas, []);
 });
 
 for (const [fungsi, status, kode] of [['masukDemo', 429, 'TERLALU_SERING'], ['buatDemo', 429, 'TERLALU_SERING'], ['masukDemo', 540, 'LAYANAN_MATI']]) {

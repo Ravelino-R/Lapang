@@ -153,7 +153,7 @@ export function pantau(kode: string, saatBerubah: (tanggal: string | null) => vo
   return () => {
     if (berhenti) return;
     berhenti = true;
-    if (saluran) penutupan = k.removeChannel(saluran);
+    if (saluran) penutupan = k.removeChannel(saluran).catch(() => {});
   };
 }
 
@@ -195,7 +195,7 @@ export async function buatDemo(): Promise<string> {
   try {
     return await panggil<string>('buat_demo');
   } catch (galat) {
-    if (!sesiLama || !(galat instanceof GalatLapang) || !PENGGUNA_HILANG.includes(galat.kode)) throw galat;
+    if (!sesiLama?.user.is_anonymous || !(galat instanceof GalatLapang) || !PENGGUNA_HILANG.includes(galat.kode)) throw galat;
     const sesi = await sesiSekarang(); // tab lain bisa saja baru masuk dengan email
     if (sesi && !sesi.user.is_anonymous) throw galat;
     if (sesi) await keluar();
