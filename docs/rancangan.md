@@ -72,3 +72,10 @@ Pembayaran online, WhatsApp otomatis, banyak GOR dalam satu akun, pendaftaran um
 - Dua perangkat yang berebut jam yang sama hanya menghasilkan satu booking.
 - Demo pemesan dan pemilik bisa dicoba online.
 - Lapangan mini dengan lampu sorot berdiri di pulau portofolio.
+
+## Tampilan (disetujui 2026-12-25)
+
+- Tiap kolom jadwal adalah karpet lapangan badminton dilihat dari atas, dengan garis putih ganda di tepinya.
+- Hijau `#0b7a55` untuk jam biasa, biru `#1d5fb4` untuk jam ramai, versi gelapnya untuk "terisi", putih untuk pilihan. Lantai `#e6ece9`, papan ringkasan dan teks `#0b2a21`.
+- Huruf Sofia Sans. Kok jatuh ke petak yang dipilih; itu satu-satunya animasi utama.
+- HP: ringkasan menempel di bawah layar. Komputer: tanggal dan ringkasan di kiri, jadwal di kanan.
