@@ -326,6 +326,7 @@ export function pasangJadwal(induk: Induk) {
       }
     } catch (galat) {
       const kode = induk.tolak(galat);
+      if (kode === 'SUDAH_BATAL' || kode === 'BAYAR_HABIS') p.status = 'batal'; // supaya kabarnya tidak tertimpa saat dimuat ulang
       if (kode) kabar(kode === 'LAYANAN_MATI' ? 'Belum ada balasan, jadi belum pasti tersimpan. Coba lagi, itu aman.' : pesanGalat(kode));
     } finally {
       tombol.removeAttribute('aria-disabled');

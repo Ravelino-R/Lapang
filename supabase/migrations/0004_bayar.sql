@@ -98,7 +98,7 @@ begin
   end if;
 
   -- Berbeda dengan lepas_habis, di sini baris yang terkunci ditunggu: hasil pembayaran atau pembatalan
-  -- yang sedang berjalan menentukan jamnya kosong atau tidak. Pengunci baris pesanan tidak pernah menunggu GOR.
+  -- yang sedang berjalan menentukan jamnya kosong atau tidak. Yang mengunci baris pesanan tidak pernah lalu menunggu GOR.
   update public.pesanan set status = 'batal' where gor_id = g.id and status = 'aktif' and batas_bayar <= now();
 
   insert into public.pesanan
@@ -251,13 +251,15 @@ begin
 end
 $$;
 
--- Kunci barisnya menentukan urutan dengan pembayaran lain, pembatalan, dan pelepasan jam.
+-- Kunci barisnya menentukan urutan dengan pembayaran lain, pembatalan, dan pelepasan jam. GOR-nya dikunci dulu seperti di
+-- pesan(): mengubah pesanan yang tetap aktif bisa memeriksa ulang tidak_dobel, lalu saling menunggu dengan pesanan baru.
 create function public.bayar_simulasi(p_kode uuid) returns json
 language plpgsql security definer set search_path = '' as $$
 declare
+  g public.gor;
   p public.pesanan;
-  v_habis timestamptz;
 begin
+  select * into g from public.gor where id = (select gor_id from public.pesanan where kode_bayar = p_kode) for update;
   select * into p from public.pesanan where kode_bayar = p_kode for update;
   if not found then
     raise exception 'BAYAR_TIDAK_ADA';
@@ -267,10 +269,9 @@ begin
     when 'batal' then raise exception 'BAYAR_BATAL';
     when 'lunas' then null;
     else
-      select kedaluwarsa into v_habis from public.gor where id = p.gor_id;
-      if v_habis is null then -- GOR contoh yang dijadikan tetap
+      if g.kedaluwarsa is null then -- GOR contoh yang dijadikan tetap
         raise exception 'BAYAR_ONLINE_TIDAK_ADA';
-      elsif v_habis <= now() then
+      elsif g.kedaluwarsa <= now() then
         raise exception 'GOR_TIDAK_ADA';
       end if;
       update public.pesanan set lunas = true, batas_bayar = null where id = p.id;
@@ -291,7 +292,8 @@ begin
     raise exception 'AKSI_TIDAK_SAH';
   end if;
   select * into g from public.gor
-  where pemilik = auth.uid() and id = (select gor_id from public.pesanan where id = p_id);
+  where pemilik = auth.uid() and id = (select gor_id from public.pesanan where id = p_id)
+  for update; -- alasannya sama dengan bayar_simulasi
   if not found then
     raise exception 'BUKAN_PEMILIK';
   end if;
@@ -300,14 +302,19 @@ begin
   end if;
 
   select * into p from public.pesanan where id = p_id for update;
+  if p_aksi <> 'batal' then
+    case public.keadaan_bayar(p)
+      when 'habis' then raise exception 'BAYAR_HABIS';
+      when 'batal' then raise exception 'SUDAH_BATAL';
+      else null;
+    end case;
+  end if;
+
   if p_aksi = 'batal' then
     -- Yang sudah habis tetap tercatat habis, bukan dibatalkan orang.
     update public.pesanan set status = 'batal', batas_bayar = case when public.keadaan_bayar(p) = 'habis' then batas_bayar end
     where id = p_id;
   elsif p_aksi = 'lunas' then
-    if public.keadaan_bayar(p) = 'habis' then
-      raise exception 'BAYAR_HABIS';
-    end if;
     if p.metode = 'online' and not p.lunas then
       -- Pemilik menerima uangnya langsung, jadi pesanan ini menjadi "bayar di tempat" dan batasnya gugur.
       update public.pesanan set lunas = true, metode = 'tempat', kode_bayar = null, batas_bayar = null where id = p_id;
@@ -366,5 +373,8 @@ revoke execute on function
   public.pesan, public.lihat_bayar, public.bayar_simulasi
 from public, anon, authenticated;
 grant execute on function public.pesan, public.lihat_bayar, public.bayar_simulasi to anon, authenticated;
+
+-- jadwal, lihat_pesanan, dan ringkasan gagal (25006) selama API masih mengira fungsi itu hanya membaca.
+notify pgrst, 'reload schema';
 
 commit;

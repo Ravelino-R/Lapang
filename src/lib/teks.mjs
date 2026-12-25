@@ -41,6 +41,8 @@ const GALAT = {
   BAYAR_TIDAK_ADA: 'Kode bayar ini tidak berlaku. Buka halaman pesanan untuk melihat keadaannya.',
   BAYAR_HABIS: 'Batas waktu bayarnya sudah lewat dan jamnya dilepas. Pesan lagi bila jamnya masih kosong.',
   BAYAR_BATAL: 'Pesanan ini sudah dibatalkan, jadi tidak perlu dibayar. Pesan lagi bila masih ingin main.',
+  SUDAH_BATAL: 'Pesanan ini sudah dibatalkan, jadi status bayarnya tidak bisa diubah. Catat pesanan baru bila jamnya masih dipakai.',
+  BERTABRAKAN: 'Ada permintaan lain di saat yang sama, jadi yang ini belum tersimpan. Silakan coba lagi.',
   AKSI_TIDAK_SAH: 'Pesanan yang lunas online tidak bisa diubah menjadi belum lunas. Batalkan bila tidak jadi dipakai.',
   BUKAN_PEMILIK: 'Anda bukan pemilik GOR ini. Masuk dengan akun pemiliknya.',
   23514: 'Isiannya tidak diterima. Periksa lagi, lalu simpan ulang.', // constraint di database

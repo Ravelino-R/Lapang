@@ -10,6 +10,10 @@ test('kode dari fungsi SQL diteruskan', () => {
   assert.equal(kodeGalat({ code: 'P0001', message: 'JAM_TERISI' }, 400), 'JAM_TERISI');
 });
 
+test('deadlock di database bukan layanan mati: tidak ada yang tersimpan, tinggal diulang', () => {
+  assert.equal(kodeGalat({ code: '40P01', message: 'deadlock detected' }, 500), 'BERTABRAKAN');
+});
+
 test('jaringan putus, galat server, dan proyek dijeda menjadi LAYANAN_MATI', () => {
   assert.equal(kodeGalat({ code: '', message: 'TypeError: fetch failed' }, 0), 'LAYANAN_MATI');
   for (const status of [500, 503, 540]) assert.equal(kodeGalat({ message: 'x' }, status), 'LAYANAN_MATI', String(status));

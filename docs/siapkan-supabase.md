@@ -21,7 +21,8 @@ Jalankan `0004_bayar.sql` **sebelum** menerbitkan versi situs yang memakainya, k
 
 1. SQL Editor → tempel seluruh isi `supabase/migrations/0004_bayar.sql` → Run. Bila muncul peringatan tentang perintah yang menghapus, itu dua fungsi lama yang diganti versi barunya. Pesanan yang ada tidak dihapus dan dianggap "Bayar di tempat".
 2. Bila ada galat, tidak ada yang berubah. Catat pesannya. Galat `column "metode" ... already exists` berarti berkas ini sudah pernah berhasil dijalankan.
-3. Periksa hasilnya di tab baru dengan perintah yang hanya membaca ini. Keempat kolomnya harus `true`:
+3. Bila jadwal di situs galat tepat setelah itu, tunggu beberapa detik. Kalau masih galat, jalankan `notify pgrst, 'reload schema';`.
+4. Periksa hasilnya di tab baru dengan perintah yang hanya membaca ini. Keempat kolomnya harus `true`:
 
 ```sql
 select
@@ -34,4 +35,4 @@ select
   not has_function_privilege('anon', 'public.lepas_habis(uuid)', 'execute') as fungsi_dalam_tertutup;
 ```
 
-4. Di komputer, `npm run uji:rebutan` menguji rebutan jam dan pembayaran ke proyek itu. Semua barisnya harus `LULUS`.
+5. Di komputer, `npm run uji:rebutan` menguji rebutan jam dan pembayaran ke proyek itu. Semua barisnya harus `LULUS`.

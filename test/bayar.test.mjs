@@ -219,7 +219,7 @@ test('lunas online tidak bisa dijadikan belum lunas, tetapi bisa dibatalkan pemi
   assert.partialDeepStrictEqual(await lihat(token), { lunas: true, metode: 'online' });
   await ubah('batal');
   assert.equal((await lihatBayar(kode)).keadaan, 'batal');
-  await ditolak(ubah('belum_lunas'), 'AKSI_TIDAK_SAH');
+  await ditolak(ubah('belum_lunas'), 'SUDAH_BATAL');
   await ditolak(bayar(kode), 'BAYAR_BATAL');
   assert.equal(await keadaanJam(gor, 19), 'kosong');
 });
@@ -241,7 +241,21 @@ test('pemilik tidak bisa menandai lunas pesanan yang sudah habis', async () => {
   await lewatkan(token);
   await ditolak(ubah('lunas'), 'BAYAR_HABIS');
   await lihatBayar(kode); // melepasnya
-  await ditolak(ubah('lunas'), 'BAYAR_HABIS');
+  for (const aksi of ['lunas', 'belum_lunas']) await ditolak(ubah(aksi), 'BAYAR_HABIS');
+});
+
+test('pesanan yang sudah batal tidak bisa ditandai lunas atau belum lunas', async () => {
+  for (const p_metode of ['online', 'tempat']) {
+    const gor = await buatGor();
+    const token = randomUUID();
+    await pesan(gor, { p_token: token, p_metode });
+    await batalkan(token);
+    const sebelum = await baris(token);
+    for (const p_aksi of ['lunas', 'belum_lunas'])
+      await ditolak(gor.pemilik.rpc('ubah_pesanan', { p_id: sebelum.id, p_aksi }), 'SUDAH_BATAL');
+    await gor.pemilik.rpc('ubah_pesanan', { p_id: sebelum.id, p_aksi: 'batal' }); // percobaan ulang aman
+    assert.deepEqual(await baris(token), sebelum);
+  }
 });
 
 test('setelah GOR kedaluwarsa tidak ada yang bisa dibayar', async () => {
